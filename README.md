@@ -31,8 +31,20 @@ Aplikasi ini membutuhkan proyek Firebase pada **Paket Blaze** (Pay as you go).
 #### Konfigurasi Frontend (Web)
 Buat file `app/.env` dan masukkan data rahasia berikut:
 ```env
-NEXTAUTH_SECRET=RahasiaSuperAman123!
+# Wajib acak dan rahasia. Buat dengan: openssl rand -base64 32
+# Siapa pun yang tahu nilai ini bisa memalsukan sesi login user mana pun.
+NEXTAUTH_SECRET="..."
 NEXTAUTH_URL=http://localhost:3001
+
+# Kunci enkripsi password IMAP (32 byte, base64). Buat dengan: openssl rand -base64 32
+# Nilainya harus sama dengan secret IMAP_ENCRYPTION_KEY di Cloud Functions (lihat di bawah).
+# Jangan diganti setelah ada email yang tersimpan: password lama tidak akan bisa dibuka.
+IMAP_ENCRYPTION_KEY="..."
+
+# Firebase Admin (server). Dari Project Settings -> Service accounts -> Generate new private key.
+# Untuk lokal, cukup simpan file itu sebagai app/serviceAccountKey.json (jangan di-commit).
+FIREBASE_CLIENT_EMAIL="..."
+FIREBASE_PRIVATE_KEY="..."
 
 # Firebase Client Configuration (Didapat dari Project Settings -> Web App)
 NEXT_PUBLIC_FIREBASE_API_KEY="..."
@@ -47,9 +59,11 @@ NEXT_PUBLIC_FIREBASE_APP_ID="..."
 Untuk menjalankan Cron Job penarik OTP, Anda harus men-*deploy* foldernya ke Cloud Functions:
 ```bash
 firebase login
-firebase init functions # (pilih proyek Anda)
-npm run deploy --prefix functions
+firebase use --add # (pilih proyek Anda)
+firebase functions:secrets:set IMAP_ENCRYPTION_KEY # isi dengan nilai yang sama seperti di app/.env
+firebase deploy --only functions,firestore:rules
 ```
+`firestore:rules` mengunci database dari akses langsung browser; semua akses lewat server.
 
 ---
 

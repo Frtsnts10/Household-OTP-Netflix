@@ -1,12 +1,17 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { defineSecret } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const { ImapFlow } = require("imapflow");
 const simpleParser = require("mailparser").simpleParser;
+const imapCrypto = require("./imapCrypto");
+
+// Same key as the app's IMAP_ENCRYPTION_KEY. Set with: firebase functions:secrets:set IMAP_ENCRYPTION_KEY
+const imapEncryptionKey = defineSecret("IMAP_ENCRYPTION_KEY");
 
 admin.initializeApp();
 const db = admin.firestore();
 
-exports.checkEmails = onSchedule("* * * * *", async (event) => {
+exports.checkEmails = onSchedule({ schedule: "* * * * *", secrets: [imapEncryptionKey] }, async (event) => {
     console.log('[Cron] Checking all email accounts...');
     
     try {
@@ -17,15 +22,33 @@ exports.checkEmails = onSchedule("* * * * *", async (event) => {
             db.collection("email_accounts").get(),
         ]);
 
+        const key = imapEncryptionKey.value();
+
         // The same address can be bound by several users; check each inbox once.
         const accountsByEmail = new Map();
         for (const snapshot of snapshots) {
-            snapshot.forEach(doc => {
+            for (const doc of snapshot.docs) {
                 const account = doc.data();
-                if (account.email && !accountsByEmail.has(account.email)) {
-                    accountsByEmail.set(account.email, account);
+                if (!account.email || !account.password) continue;
+
+                let password;
+                try {
+                    if (imapCrypto.isEncrypted(account.password)) {
+                        password = imapCrypto.decrypt(account.password, key);
+                    } else {
+                        // Saved before encryption was added: encrypt it in place.
+                        password = account.password;
+                        await doc.ref.update({ password: imapCrypto.encrypt(password, key) });
+                    }
+                } catch (err) {
+                    console.error(`[Cron] Cannot use stored password for ${account.email}:`, err.message);
+                    continue;
                 }
-            });
+
+                if (!accountsByEmail.has(account.email)) {
+                    accountsByEmail.set(account.email, { ...account, password });
+                }
+            }
         }
         const accounts = [...accountsByEmail.values()];
         if (accounts.length === 0) {
