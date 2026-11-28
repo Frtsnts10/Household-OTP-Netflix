@@ -47,9 +47,9 @@ export default function Home() {
     if (!userId) return;
     setIsLoading(true);
     try {
-      const url = activeTab === "Semua" 
-        ? `/api/proxy-otps?userId=${userId}` 
-        : `/api/proxy-otps/${encodeURIComponent(activeTab)}?userId=${userId}`;
+      const url = activeTab === "Semua"
+        ? `/api/otps`
+        : `/api/otps?category=${encodeURIComponent(activeTab)}`;
       const res = await fetch(url);
       const data = await res.json();
       if (data && data.data) {

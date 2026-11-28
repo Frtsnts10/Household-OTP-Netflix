@@ -1,21 +1,36 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { getSessionUserId } from "@/lib/session";
+import { parsePreferences } from "@/lib/preferences";
+
+async function authorize(params: Promise<{ id: string }>) {
+    const userId = await getSessionUserId();
+    if (!userId) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+    const { id } = await params;
+    if (id !== userId) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+    return { userId };
+}
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+    const { userId, error } = await authorize(params);
+    if (error) return error;
     try {
-        const { id } = await params;
-        const doc = await adminDb.collection("householdotp_users").doc(id).get();
+        const doc = await adminDb.collection("householdotp_users").doc(userId).get();
         if (!doc.exists) return NextResponse.json({ error: "Not found" }, { status: 404 });
-        return NextResponse.json({ preferences: doc.data()?.preferences });
+        return NextResponse.json({ preferences: parsePreferences(doc.data()?.preferences) });
     } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
 }
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+    const { userId, error } = await authorize(params);
+    if (error) return error;
     try {
-        const { id } = await params;
         const { preferences } = await req.json();
-        await adminDb.collection("householdotp_users").doc(id).update({ preferences: JSON.stringify(preferences) });
+        if (!Array.isArray(preferences) || !preferences.every(p => typeof p === "string")) {
+            return NextResponse.json({ error: "Preferensi tidak valid" }, { status: 400 });
+        }
+        await adminDb.collection("householdotp_users").doc(userId).update({ preferences: JSON.stringify(preferences) });
         return NextResponse.json({ success: true, message: "Profile updated" });
     } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
 }

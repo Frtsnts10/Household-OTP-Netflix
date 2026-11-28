@@ -201,14 +201,7 @@ export default function ProfilePage() {
     setSetupLoading(true);
     setSetupError("");
     try {
-      const res = await fetch('http://localhost:5001/api/users/2fa/generate', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'x-api-key': 'RahasiaSuperAman123!'
-        },
-        body: JSON.stringify({ userId, username: (session?.user as any)?.username })
-      });
+      const res = await fetch('/api/users/2fa/generate', { method: 'POST' });
       const data = await res.json();
       if (res.ok) {
         setQrCodeData(data.qr_code);
@@ -228,13 +221,10 @@ export default function ProfilePage() {
     setVerifyLoading(true);
     setSetupError("");
     try {
-      const res = await fetch('http://localhost:5001/api/users/2fa/verify', {
+      const res = await fetch('/api/users/2fa/verify', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'x-api-key': 'RahasiaSuperAman123!'
-        },
-        body: JSON.stringify({ userId, token: pin })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: pin })
       });
       const data = await res.json();
       if (res.ok) {

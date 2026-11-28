@@ -1,13 +1,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
 import { adminDb } from "@/lib/firebaseAdmin";
-import { authOptions } from "../auth/[...nextauth]/route";
+import { getSessionUserId } from "@/lib/session";
 
 // Returns the signed-in user's emails. The stored IMAP password never leaves the server.
 export async function GET() {
-    const session = await getServerSession(authOptions);
-    const userId = (session?.user as { id?: string } | undefined)?.id;
+    const userId = await getSessionUserId();
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     try {
@@ -21,8 +19,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-    const session = await getServerSession(authOptions);
-    const userId = (session?.user as { id?: string } | undefined)?.id;
+    const userId = await getSessionUserId();
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     try {
