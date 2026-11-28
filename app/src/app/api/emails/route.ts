@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import type { DocumentData } from "firebase-admin/firestore";
 
 export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
@@ -9,7 +10,7 @@ export async function GET(req: NextRequest) {
 
     try {
         const snapshot = await adminDb.collection("householdotp_emails").where("user_id", "==", userId).get();
-        const emails = [];
+        const emails: DocumentData[] = [];
         snapshot.forEach(doc => emails.push({ id: doc.id, ...doc.data() }));
         return NextResponse.json(emails);
     } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
