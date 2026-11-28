@@ -1,5 +1,6 @@
 import NextAuth, { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { parsePreferences } from "@/lib/preferences";
 export const authOptions: AuthOptions = {
   providers: [
     CredentialsProvider({
@@ -60,7 +61,7 @@ export const authOptions: AuthOptions = {
             role: userDoc.role, 
             username: userDoc.username,
             household_only: userDoc.household_only,
-            preferences: userDoc.preferences,
+            preferences: parsePreferences(userDoc.preferences),
             two_factor_enabled: userDoc.two_factor_enabled
           };
         } catch (error: any) {

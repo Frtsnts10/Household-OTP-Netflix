@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// The app reads and writes Firestore only from the server (Next.js API routes and
+// Cloud Functions, via the Admin SDK, which bypasses these rules). Browsers must
+// never read it directly: it holds password hashes, 2FA secrets and IMAP passwords.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

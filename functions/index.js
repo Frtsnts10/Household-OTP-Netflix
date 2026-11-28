@@ -10,16 +10,28 @@ exports.checkEmails = onSchedule("* * * * *", async (event) => {
     console.log('[Cron] Checking all email accounts...');
     
     try {
-        const snapshot = await db.collection("email_accounts").get();
-        if (snapshot.empty) {
+        // The app saves bound emails to "householdotp_emails"; "email_accounts" is the
+        // older collection name, still read so accounts stored there keep working.
+        const snapshots = await Promise.all([
+            db.collection("householdotp_emails").get(),
+            db.collection("email_accounts").get(),
+        ]);
+
+        // The same address can be bound by several users; check each inbox once.
+        const accountsByEmail = new Map();
+        for (const snapshot of snapshots) {
+            snapshot.forEach(doc => {
+                const account = doc.data();
+                if (account.email && !accountsByEmail.has(account.email)) {
+                    accountsByEmail.set(account.email, account);
+                }
+            });
+        }
+        const accounts = [...accountsByEmail.values()];
+        if (accounts.length === 0) {
             console.log('[Cron] No email accounts registered.');
             return;
         }
-
-        const accounts = [];
-        snapshot.forEach(doc => {
-            accounts.push({ id: doc.id, ...doc.data() });
-        });
 
         // Process all accounts concurrently
         await Promise.allSettled(accounts.map(account => 
@@ -50,7 +62,10 @@ const checkEmailAccount = async (email, password, imap_host, imap_port) => {
         await client.connect();
         let lock = await client.getMailboxLock('INBOX');
         try {
-            const messages = client.fetch({ seen: false }, { source: true, envelope: true });
+            // imapflow cannot run other commands while a fetch is streaming, so the
+            // processed messages are marked as seen after the loop.
+            const processedUids = [];
+            const messages = client.fetch({ seen: false }, { uid: true, source: true, envelope: true });
             
             for await (let msg of messages) {
                 const envelope = msg.envelope;
@@ -98,13 +113,17 @@ const checkEmailAccount = async (email, password, imap_host, imap_port) => {
                         const twoHoursAgo = new Date();
                         twoHoursAgo.setHours(twoHoursAgo.getHours() - 2);
 
+                        // Equality filters only (no composite index needed); the time window is checked here.
                         const existingOtps = await db.collection("netflix_otps")
                             .where("receiver_email", "==", email)
                             .where("otp_code", "==", otpCode)
-                            .where("received_at", ">", twoHoursAgo)
                             .get();
+                        const isRecentDuplicate = existingOtps.docs.some(doc => {
+                            const receivedAt = doc.data().received_at;
+                            return receivedAt && receivedAt.toDate() > twoHoursAgo;
+                        });
 
-                        if (existingOtps.empty) {
+                        if (!isRecentDuplicate) {
                             await db.collection("netflix_otps").add({
                                 category,
                                 otp_code: otpCode,
@@ -119,7 +138,11 @@ const checkEmailAccount = async (email, password, imap_host, imap_port) => {
                     }
                 }
 
-                await client.messageFlagsAdd(msg.seq, ['\\Seen']);
+                processedUids.push(msg.uid);
+            }
+
+            if (processedUids.length > 0) {
+                await client.messageFlagsAdd(processedUids, ['\\Seen'], { uid: true });
             }
         } finally {
             lock.release();

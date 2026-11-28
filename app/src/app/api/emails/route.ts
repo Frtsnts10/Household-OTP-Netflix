@@ -1,25 +1,30 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
-import type { DocumentData } from "firebase-admin/firestore";
+import { getSessionUserId } from "@/lib/session";
 
-export async function GET(req: NextRequest) {
-    const { searchParams } = new URL(req.url);
-    const userId = searchParams.get('userId');
-    if (!userId) return NextResponse.json({ error: "userId required" }, { status: 400 });
+// Returns the signed-in user's emails. The stored IMAP password never leaves the server.
+export async function GET() {
+    const userId = await getSessionUserId();
+    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     try {
         const snapshot = await adminDb.collection("householdotp_emails").where("user_id", "==", userId).get();
-        const emails: DocumentData[] = [];
-        snapshot.forEach(doc => emails.push({ id: doc.id, ...doc.data() }));
-        return NextResponse.json(emails);
+        const emails = snapshot.docs.map(doc => {
+            const { email, imap_host, imap_port } = doc.data();
+            return { id: doc.id, email, imap_host, imap_port };
+        });
+        return NextResponse.json({ data: emails });
     } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
 }
 
 export async function POST(req: NextRequest) {
+    const userId = await getSessionUserId();
+    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
     try {
-        const { userId, email, password, imap_host, imap_port } = await req.json();
-        if (!userId || !email || !password) return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+        const { email, password, imap_host, imap_port } = await req.json();
+        if (!email || !password) return NextResponse.json({ error: "Missing fields" }, { status: 400 });
 
         const host = (imap_host || 'imap.gmail.com').trim();
         const port = imap_port ? parseInt(imap_port.toString().trim(), 10) : 993;
