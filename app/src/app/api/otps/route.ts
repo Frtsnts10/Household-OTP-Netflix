@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import type { DocumentData } from "firebase-admin/firestore";
 
 export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
         const emailsSnap = await adminDb.collection("householdotp_emails").where("user_id", "==", userId).get();
         if (emailsSnap.empty) return NextResponse.json({ message: "success", data: [] });
         
-        const emails = [];
+        const emails: string[] = [];
         emailsSnap.forEach(doc => emails.push(doc.data().email));
 
         // Since Firestore IN queries support up to 30 elements
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest) {
             .limit(100)
             .get();
 
-        const otps = [];
+        const otps: DocumentData[] = [];
         otpsSnap.forEach(doc => {
             const data = doc.data();
             otps.push({ id: doc.id, ...data, received_at: data.received_at?.toDate()?.toISOString() });
