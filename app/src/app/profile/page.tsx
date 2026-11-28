@@ -69,7 +69,7 @@ export default function ProfilePage() {
 
   const fetchEmails = async () => {
     try {
-      const res = await fetch(`/api/emails/${userId}`);
+      const res = await fetch(`/api/emails`);
       if (res.ok) {
         const data = await res.json();
         setEmails(data.data || []);
@@ -141,7 +141,6 @@ export default function ProfilePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
-          userId, 
           email: newEmail.trim(), 
           password: newAppPassword.trim(), 
           imap_host: newImapHost.trim(), 
