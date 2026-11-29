@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { errorMessage } from "@/lib/errors";
 import bcrypt from "bcryptjs";
 import { RATE_LIMITS, getClientIp, getRetryAfter, recordAttempt, tooManyRequests } from "@/lib/rateLimit";
 
@@ -33,5 +34,5 @@ export async function POST(req: NextRequest) {
         });
 
         return NextResponse.json({ message: "User registered", userId: newUser.id });
-    } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+    } catch (e) { return NextResponse.json({ error: errorMessage(e) }, { status: 500 }); }
 }

@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { errorMessage } from "@/lib/errors";
 import { getSessionUserId } from "@/lib/session";
 import { parsePreferences } from "@/lib/preferences";
 
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         const doc = await adminDb.collection("householdotp_users").doc(userId).get();
         if (!doc.exists) return NextResponse.json({ error: "Not found" }, { status: 404 });
         return NextResponse.json({ preferences: parsePreferences(doc.data()?.preferences) });
-    } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+    } catch (e) { return NextResponse.json({ error: errorMessage(e) }, { status: 500 }); }
 }
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -32,5 +33,5 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         }
         await adminDb.collection("householdotp_users").doc(userId).update({ preferences: JSON.stringify(preferences) });
         return NextResponse.json({ success: true, message: "Profile updated" });
-    } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+    } catch (e) { return NextResponse.json({ error: errorMessage(e) }, { status: 500 }); }
 }

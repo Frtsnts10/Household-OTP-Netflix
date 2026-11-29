@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { errorMessage } from "@/lib/errors";
 import { getSessionUserId, getUserEmails } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
@@ -19,5 +20,5 @@ export async function POST(req: NextRequest) {
         }
         await docRef.update({ is_read: true });
         return NextResponse.json({ success: true });
-    } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+    } catch (e) { return NextResponse.json({ error: errorMessage(e) }, { status: 500 }); }
 }

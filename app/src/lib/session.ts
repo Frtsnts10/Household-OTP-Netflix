@@ -5,7 +5,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 // never from a userId sent by the browser.
 export async function getSessionUserId(): Promise<string | undefined> {
     const session = await getServerSession(authOptions);
-    return (session?.user as { id?: string } | undefined)?.id;
+    return session?.user?.id;
 }
 
 // Email addresses bound to a user; OTPs are visible only for these.

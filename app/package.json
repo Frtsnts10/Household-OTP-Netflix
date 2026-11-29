@@ -27,6 +27,7 @@
     "speakeasy": "^2.0.0"
   },
   "devDependencies": {
+    "@types/imapflow": "^1.0.23",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",

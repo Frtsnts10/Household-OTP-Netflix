@@ -1,37 +1,46 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import type { Session } from "next-auth";
 import { useSession, signOut } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { FiUser, FiLock, FiArrowLeft, FiSave, FiMail, FiTrash2, FiPlus, FiShield, FiCheckCircle } from "react-icons/fi";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import Image from "next/image";
 import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Button, useDisclosure, Input, Checkbox } from "@heroui/react";
 
 const ALL_CATEGORIES = ["Semua", "Household", "Login", "Verifikasi", "Ubah Email", "Reset Password"];
 const OTHER_CATEGORIES = ["Household", "Login", "Verifikasi", "Ubah Email", "Reset Password"];
 
 type EmailAccount = {
-  id: number;
+  id: string;
   email: string;
   imap_host?: string;
   created_at: string;
 };
 
 export default function ProfilePage() {
-  const { data: session, update } = useSession();
-  const router = useRouter();
-  
-  const [username, setUsername] = useState("");
+  const { data: session } = useSession();
+  // The form starts from the session's values, so it renders only once the session exists.
+  if (!session?.user) return <div className="min-h-screen bg-[#0a0a0a]" />;
+  return <ProfileForm key={session.user.id} user={session.user} />;
+}
+
+function ProfileForm({ user }: { user: Session["user"] }) {
+  const { update } = useSession();
+
+  const [username, setUsername] = useState(user.username || "");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [prefLoading, setPrefLoading] = useState(false);
-  const [preferences, setPreferences] = useState<string[]>(ALL_CATEGORIES);
+  const [preferences, setPreferences] = useState<string[]>(user.preferences?.length ? user.preferences : ALL_CATEGORIES);
 
   // Email state
   const [emails, setEmails] = useState<EmailAccount[]>([]);
+  // Bumped to reload the email list.
+  const [emailsVersion, setEmailsVersion] = useState(0);
   const [newEmail, setNewEmail] = useState("");
   const [newAppPassword, setNewAppPassword] = useState("");
   const [newImapHost, setNewImapHost] = useState("imap.gmail.com");
@@ -41,43 +50,36 @@ export default function ProfilePage() {
 
   // Modal State
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
-  const [emailToDelete, setEmailToDelete] = useState<number | null>(null);
+  const [emailToDelete, setEmailToDelete] = useState<string | null>(null);
 
   // 2FA State
   const [is2FAModalOpen, setIs2FAModalOpen] = useState(false);
   const [qrCodeData, setQrCodeData] = useState("");
   const [twoFactorPin, setTwoFactorPin] = useState("");
-  const [is2FAEnabled, setIs2FAEnabled] = useState(false);
+  const [is2FAEnabled, setIs2FAEnabled] = useState(Boolean(user.two_factor_enabled));
   const [setupLoading, setSetupLoading] = useState(false);
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [setupError, setSetupError] = useState("");
 
-  const userId = (session?.user as any)?.id;
+  const userId = user.id;
 
   useEffect(() => {
-    if (session?.user) {
-      setUsername((session.user as any).username || "");
-      setIs2FAEnabled((session.user as any).two_factor_enabled || false);
-      if ((session.user as any).preferences) {
-        setPreferences((session.user as any).preferences);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/emails`);
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          setEmails(data.data || []);
+        }
+      } catch {
+        console.error("Failed to fetch emails");
       }
-      if (userId) {
-        fetchEmails();
-      }
-    }
-  }, [session, userId]);
+    })();
+    return () => { cancelled = true; };
+  }, [emailsVersion]);
 
-  const fetchEmails = async () => {
-    try {
-      const res = await fetch(`/api/emails`);
-      if (res.ok) {
-        const data = await res.json();
-        setEmails(data.data || []);
-      }
-    } catch (err) {
-      console.error("Failed to fetch emails");
-    }
-  };
+  const fetchEmails = () => setEmailsVersion(v => v + 1);
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +104,7 @@ export default function ProfilePage() {
       } else {
         setError(data.error || "Gagal memperbarui profil");
       }
-    } catch (err) {
+    } catch {
       setError("Terjadi kesalahan jaringan");
     } finally {
       setIsLoading(false);
@@ -124,7 +126,7 @@ export default function ProfilePage() {
       } else {
         alert("Gagal menyimpan preferensi");
       }
-    } catch (err) {
+    } catch {
       alert("Terjadi kesalahan jaringan");
     } finally {
       setPrefLoading(false);
@@ -159,7 +161,7 @@ export default function ProfilePage() {
       } else {
         setEmailError(data.error || "Gagal menambah email");
       }
-    } catch (err) {
+    } catch {
       setEmailError("Kesalahan jaringan");
     } finally {
       setEmailLoading(false);
@@ -174,7 +176,7 @@ export default function ProfilePage() {
         fetchEmails();
         onOpenChange(); // Close modal
       }
-    } catch (err) {
+    } catch {
       console.error("Failed to delete email");
     }
   };
@@ -209,7 +211,7 @@ export default function ProfilePage() {
       } else {
         setSetupError(data.error || 'Gagal memulai setup 2FA');
       }
-    } catch (e) {
+    } catch {
       setSetupError('Kesalahan jaringan');
     } finally {
       setSetupLoading(false);
@@ -236,7 +238,7 @@ export default function ProfilePage() {
       } else {
         setSetupError(data.error || 'Kode tidak valid');
       }
-    } catch (e) {
+    } catch {
       setSetupError('Kesalahan jaringan');
     } finally {
       setVerifyLoading(false);
@@ -537,7 +539,8 @@ export default function ProfilePage() {
                 </p>
                 {qrCodeData && (
                   <div className="bg-white p-4 rounded-xl mb-4">
-                    <img src={qrCodeData} alt="2FA QR Code" className="w-48 h-48" />
+                    {/* A data: URL from the server; next/image would not optimize it anyway. */}
+                    <Image src={qrCodeData} alt="2FA QR Code" width={192} height={192} unoptimized className="w-48 h-48" />
                   </div>
                 )}
                 

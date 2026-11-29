@@ -1,6 +1,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import { ImapFlow } from "imapflow";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { errorMessage } from "@/lib/errors";
 import { getSessionUserId } from "@/lib/session";
 import { encryptImapPassword } from "@/lib/imapCrypto";
 
@@ -16,7 +18,7 @@ export async function GET() {
             return { id: doc.id, email, imap_host, imap_port };
         });
         return NextResponse.json({ data: emails });
-    } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+    } catch (e) { return NextResponse.json({ error: errorMessage(e) }, { status: 500 }); }
 }
 
 export async function POST(req: NextRequest) {
@@ -30,8 +32,8 @@ export async function POST(req: NextRequest) {
         let encryptedPassword: string;
         try {
             encryptedPassword = encryptImapPassword(password);
-        } catch (err: any) {
-            console.error("IMAP password encryption failed:", err.message);
+        } catch (err) {
+            console.error("IMAP password encryption failed:", errorMessage(err));
             return NextResponse.json({ error: "Server belum dikonfigurasi untuk menyimpan email" }, { status: 500 });
         }
 
@@ -39,7 +41,6 @@ export async function POST(req: NextRequest) {
         const port = imap_port ? parseInt(imap_port.toString().trim(), 10) : 993;
 
         // IMAP validation
-        const { ImapFlow } = require('imapflow');
         const client = new ImapFlow({ host, port, secure: true, auth: { user: email, pass: password }, logger: false });
         await client.connect();
         await client.logout();
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
             user_id: userId, email, password: encryptedPassword, imap_host: host, imap_port: port, created_at: new Date()
         });
         return NextResponse.json({ success: true, id: newDoc.id });
-    } catch (err: any) {
-        return NextResponse.json({ error: "Gagal login ke server email: " + err.message }, { status: 400 });
+    } catch (err) {
+        return NextResponse.json({ error: "Gagal login ke server email: " + errorMessage(err) }, { status: 400 });
     }
 }

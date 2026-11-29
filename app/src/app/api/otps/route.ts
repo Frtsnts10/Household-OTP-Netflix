@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { errorMessage } from "@/lib/errors";
 import { getSessionUserId, getUserEmails } from "@/lib/session";
 
 const MAX_OTPS = 100;
@@ -30,10 +31,12 @@ export async function GET(req: NextRequest) {
                 // TTL deletion can lag by a day; hide expired OTPs meanwhile.
                 if (data.expiresAt && data.expiresAt.toMillis() < now) continue;
                 if (category && category !== "Semua" && data.category !== category) continue;
-                otps.push({ id: doc.id, ...data, received_at: data.received_at?.toDate()?.toISOString() ?? null });
+                const fields = { ...data };
+                delete fields.expiresAt;
+                otps.push({ id: doc.id, ...fields, received_at: data.received_at?.toDate()?.toISOString() ?? null });
             }
         }
         otps.sort((a, b) => (b.received_at ?? "").localeCompare(a.received_at ?? ""));
         return NextResponse.json({ message: "success", data: otps.slice(0, MAX_OTPS) });
-    } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+    } catch (e) { return NextResponse.json({ error: errorMessage(e) }, { status: 500 }); }
 }
