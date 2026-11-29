@@ -2,8 +2,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import bcrypt from "bcryptjs";
+import { RATE_LIMITS, getClientIp, getRetryAfter, recordAttempt, tooManyRequests } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
+    const ip = getClientIp(req.headers);
+    const retryAfter = await getRetryAfter(RATE_LIMITS.register, ip);
+    if (retryAfter > 0) return tooManyRequests(retryAfter);
+    await recordAttempt(RATE_LIMITS.register, ip);
+
     try {
         // role is never taken from the request: anyone can call this route.
         const { username, password, name } = await req.json();

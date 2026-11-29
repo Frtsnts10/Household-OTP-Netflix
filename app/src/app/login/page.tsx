@@ -44,6 +44,9 @@ function LoginContent() {
         setError(""); // Clear error for step 2
       } else if (res.error === "INVALID_2FA_CODE") {
         setError("Kode 2FA tidak valid");
+      } else if (res.error.startsWith("TOO_MANY_ATTEMPTS:")) {
+        const minutes = Math.ceil(Number(res.error.split(":")[1]) / 60);
+        setError(`Terlalu banyak percobaan gagal. Coba lagi dalam ${minutes} menit.`);
       } else {
         setError("Username atau password salah");
       }
