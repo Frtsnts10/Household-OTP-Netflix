@@ -68,6 +68,19 @@ firebase deploy --only functions,firestore:rules
 Aktifkan TTL (sekali saja) agar dokumen kedaluwarsa dihapus otomatis oleh Firestore:
 ```bash
 gcloud firestore fields ttls update expiresAt --collection-group=auth_rate_limits --enable-ttl
+gcloud firestore fields ttls update expiresAt --collection-group=netflix_otps --enable-ttl
+```
+OTP disimpan dengan `expiresAt` = 24 jam setelah diterima, dan disembunyikan dari dashboard setelah itu.
+
+#### Migrasi Data Lama (sekali saja, sebelum deploy functions)
+Function tidak lagi membaca koleksi lama `email_accounts`. Pindahkan isinya dulu, dan beri `expiresAt` pada OTP lama:
+```bash
+cd functions
+export GOOGLE_APPLICATION_CREDENTIALS=../app/serviceAccountKey.json
+export IMAP_ENCRYPTION_KEY="..."   # sama dengan di app
+node scripts/migrate-legacy-data.js                           # laporan saja, tidak mengubah apa pun
+node scripts/migrate-legacy-data.js --apply                   # jalankan perubahan
+node scripts/migrate-legacy-data.js --apply --delete-legacy   # hapus email_accounts setelah dicek
 ```
 
 #### Batas Percobaan (Rate Limit)
