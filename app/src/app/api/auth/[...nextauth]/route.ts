@@ -1,6 +1,7 @@
 import NextAuth, { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { parsePreferences } from "@/lib/preferences";
+import { RATE_LIMITS, clearAttempts, getClientIp, getRetryAfter, recordAttempt } from "@/lib/rateLimit";
 export const authOptions: AuthOptions = {
   providers: [
     CredentialsProvider({
@@ -10,10 +11,14 @@ export const authOptions: AuthOptions = {
         password: { label: "Password", type: "password" },
         twoFactorToken: { label: "2FA Token", type: "text" }
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         const { username, password, twoFactorToken } = credentials || {};
         
         if (!username || !password) return null;
+
+        const limitKey = `${getClientIp(req?.headers ?? {})}|${username}`;
+        const retryAfter = await getRetryAfter(RATE_LIMITS.login, limitKey);
+        if (retryAfter > 0) throw new Error(`TOO_MANY_ATTEMPTS:${retryAfter}`);
 
         try {
           const { adminDb } = await import('@/lib/firebaseAdmin');
@@ -23,6 +28,7 @@ export const authOptions: AuthOptions = {
           const snapshot = await usersRef.where('username', '==', username).get();
 
           if (snapshot.empty) {
+            await recordAttempt(RATE_LIMITS.login, limitKey);
             throw new Error("Username atau password salah");
           }
 
@@ -35,6 +41,7 @@ export const authOptions: AuthOptions = {
 
           const isValid = await bcrypt.compare(password, userDoc.password);
           if (!isValid) {
+            await recordAttempt(RATE_LIMITS.login, limitKey);
             throw new Error("Username atau password salah");
           }
 
@@ -51,9 +58,12 @@ export const authOptions: AuthOptions = {
                 window: 1
             });
             if (!is2faValid) {
-               throw new Error("Kode 2FA tidak valid");
+               await recordAttempt(RATE_LIMITS.login, limitKey);
+               throw new Error("INVALID_2FA_CODE");
             }
           }
+
+          await clearAttempts(RATE_LIMITS.login, limitKey);
 
           return { 
             id: userDoc.id, 

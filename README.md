@@ -65,6 +65,20 @@ firebase deploy --only functions,firestore:rules
 ```
 `firestore:rules` mengunci database dari akses langsung browser; semua akses lewat server.
 
+Aktifkan TTL (sekali saja) agar dokumen kedaluwarsa dihapus otomatis oleh Firestore:
+```bash
+gcloud firestore fields ttls update expiresAt --collection-group=auth_rate_limits --enable-ttl
+```
+
+#### Batas Percobaan (Rate Limit)
+| Aksi | Batas | Dihitung per |
+|---|---|---|
+| Login gagal | 5x / 15 menit | IP + username |
+| Verifikasi 2FA gagal | 5x / 15 menit | user |
+| Registrasi | 3x / jam | IP |
+
+Penghitung disimpan di koleksi `auth_rate_limits` (IP dan username disimpan dalam bentuk hash).
+
 ---
 
 ## 💻 Menjalankan Secara Lokal (Development)
