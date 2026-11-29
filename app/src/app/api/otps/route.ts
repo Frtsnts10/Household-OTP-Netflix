@@ -20,12 +20,15 @@ export async function GET(req: NextRequest) {
 
         // Filtered and sorted in memory so no composite Firestore index is needed.
         const otps = [];
+        const now = Date.now();
         for (let i = 0; i < emails.length; i += IN_LIMIT) {
             const snap = await adminDb.collection("netflix_otps")
                 .where("receiver_email", "in", emails.slice(i, i + IN_LIMIT))
                 .get();
             for (const doc of snap.docs) {
                 const data = doc.data();
+                // TTL deletion can lag by a day; hide expired OTPs meanwhile.
+                if (data.expiresAt && data.expiresAt.toMillis() < now) continue;
                 if (category && category !== "Semua" && data.category !== category) continue;
                 otps.push({ id: doc.id, ...data, received_at: data.received_at?.toDate()?.toISOString() ?? null });
             }

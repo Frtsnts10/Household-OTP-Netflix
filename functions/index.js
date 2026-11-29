@@ -11,43 +11,40 @@ const imapEncryptionKey = defineSecret("IMAP_ENCRYPTION_KEY");
 admin.initializeApp();
 const db = admin.firestore();
 
+// OTPs are only useful briefly; a Firestore TTL policy on netflix_otps.expiresAt deletes them.
+const OTP_TTL_MS = 24 * 60 * 60 * 1000;
+
 exports.checkEmails = onSchedule({ schedule: "* * * * *", secrets: [imapEncryptionKey] }, async (event) => {
     console.log('[Cron] Checking all email accounts...');
     
     try {
-        // The app saves bound emails to "householdotp_emails"; "email_accounts" is the
-        // older collection name, still read so accounts stored there keep working.
-        const snapshots = await Promise.all([
-            db.collection("householdotp_emails").get(),
-            db.collection("email_accounts").get(),
-        ]);
+        // Legacy "email_accounts" documents are moved here by scripts/migrate-legacy-data.js.
+        const snapshot = await db.collection("householdotp_emails").get();
 
         const key = imapEncryptionKey.value();
 
         // The same address can be bound by several users; check each inbox once.
         const accountsByEmail = new Map();
-        for (const snapshot of snapshots) {
-            for (const doc of snapshot.docs) {
-                const account = doc.data();
-                if (!account.email || !account.password) continue;
+        for (const doc of snapshot.docs) {
+            const account = doc.data();
+            if (!account.email || !account.password) continue;
 
-                let password;
-                try {
-                    if (imapCrypto.isEncrypted(account.password)) {
-                        password = imapCrypto.decrypt(account.password, key);
-                    } else {
-                        // Saved before encryption was added: encrypt it in place.
-                        password = account.password;
-                        await doc.ref.update({ password: imapCrypto.encrypt(password, key) });
-                    }
-                } catch (err) {
-                    console.error(`[Cron] Cannot use stored password for ${account.email}:`, err.message);
-                    continue;
+            let password;
+            try {
+                if (imapCrypto.isEncrypted(account.password)) {
+                    password = imapCrypto.decrypt(account.password, key);
+                } else {
+                    // Saved before encryption was added: encrypt it in place.
+                    password = account.password;
+                    await doc.ref.update({ password: imapCrypto.encrypt(password, key) });
                 }
+            } catch (err) {
+                console.error(`[Cron] Cannot use stored password for ${account.email}:`, err.message);
+                continue;
+            }
 
-                if (!accountsByEmail.has(account.email)) {
-                    accountsByEmail.set(account.email, { ...account, password });
-                }
+            if (!accountsByEmail.has(account.email)) {
+                accountsByEmail.set(account.email, { ...account, password });
             }
         }
         const accounts = [...accountsByEmail.values()];
@@ -152,7 +149,8 @@ const checkEmailAccount = async (email, password, imap_host, imap_port) => {
                                 otp_code: otpCode,
                                 receiver_email: email,
                                 received_at: admin.firestore.FieldValue.serverTimestamp(),
-                                is_read: false
+                                is_read: false,
+                                expiresAt: admin.firestore.Timestamp.fromMillis(Date.now() + OTP_TTL_MS)
                             });
                             console.log(`[IMAP - ${email}] Saved OTP: ${category} - ${otpCode}`);
                         } else {
