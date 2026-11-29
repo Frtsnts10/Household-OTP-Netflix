@@ -1,6 +1,7 @@
 
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { errorMessage } from "@/lib/errors";
 import { getSessionUserId } from "@/lib/session";
 import speakeasy from "speakeasy";
 import QRCode from "qrcode";
@@ -23,5 +24,5 @@ export async function POST() {
 
         await docRef.update({ two_factor_secret: secret.base32 });
         return NextResponse.json({ qr_code: qrCode, secret: secret.base32 });
-    } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+    } catch (e) { return NextResponse.json({ error: errorMessage(e) }, { status: 500 }); }
 }

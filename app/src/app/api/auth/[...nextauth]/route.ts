@@ -1,7 +1,20 @@
 import NextAuth, { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { parsePreferences } from "@/lib/preferences";
+import { errorMessage } from "@/lib/errors";
 import { RATE_LIMITS, clearAttempts, getClientIp, getRetryAfter, recordAttempt } from "@/lib/rateLimit";
+// A householdotp_users document as the login reads it.
+type StoredUser = {
+  username: string;
+  password: string;
+  name?: string;
+  role?: string;
+  household_only?: boolean;
+  preferences?: unknown;
+  two_factor_enabled?: boolean;
+  two_factor_secret?: string;
+};
+
 export const authOptions: AuthOptions = {
   providers: [
     CredentialsProvider({
@@ -32,12 +45,8 @@ export const authOptions: AuthOptions = {
             throw new Error("Username atau password salah");
           }
 
-          let userDoc: any = undefined;
-          snapshot.forEach((doc: any) => { userDoc = { id: doc.id, ...doc.data() }; });
-
-          if (!userDoc) {
-            throw new Error("Username atau password salah");
-          }
+          const doc = snapshot.docs[0];
+          const userDoc = { id: doc.id, ...(doc.data() as StoredUser) };
 
           const isValid = await bcrypt.compare(password, userDoc.password);
           if (!isValid) {
@@ -74,9 +83,9 @@ export const authOptions: AuthOptions = {
             preferences: parsePreferences(userDoc.preferences),
             two_factor_enabled: userDoc.two_factor_enabled
           };
-        } catch (error: any) {
+        } catch (error) {
           console.error("Login error:", error);
-          throw new Error(error.message);
+          throw new Error(errorMessage(error));
         }
       }
     })
@@ -88,9 +97,6 @@ export const authOptions: AuthOptions = {
     strategy: "jwt",
   },
   callbacks: {
-    async signIn({ user, account, profile }) {
-      return true; // For credentials provider
-    },
     async jwt({ token, user, trigger, session }) {
       if (trigger === "update" && session?.preferences) {
         token.preferences = session.preferences;
@@ -99,23 +105,23 @@ export const authOptions: AuthOptions = {
         token.two_factor_enabled = session.two_factor_enabled;
       }
       if (user) {
-        token.role = (user as any).role;
-        token.id = (user as any).id;
-        token.username = (user as any).username;
-        token.household_only = (user as any).household_only;
-        token.preferences = (user as any).preferences;
-        token.two_factor_enabled = (user as any).two_factor_enabled;
+        token.role = user.role;
+        token.id = user.id;
+        token.username = user.username;
+        token.household_only = user.household_only;
+        token.preferences = user.preferences;
+        token.two_factor_enabled = user.two_factor_enabled;
       }
       return token;
     },
     async session({ session, token }) {
-      if (session.user) {
-        (session.user as any).role = token.role;
-        (session.user as any).id = token.id;
-        (session.user as any).username = token.username;
-        (session.user as any).household_only = token.household_only;
-        (session.user as any).preferences = token.preferences;
-        (session.user as any).two_factor_enabled = token.two_factor_enabled;
+      if (session.user && token.id) {
+        session.user.role = token.role;
+        session.user.id = token.id;
+        session.user.username = token.username;
+        session.user.household_only = token.household_only;
+        session.user.preferences = token.preferences;
+        session.user.two_factor_enabled = token.two_factor_enabled;
       }
       return session;
     }

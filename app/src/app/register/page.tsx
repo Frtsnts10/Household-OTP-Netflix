@@ -64,7 +64,7 @@ export default function RegisterPage() {
       } else {
         setError(data.error || "Gagal mendaftar");
       }
-    } catch (err) {
+    } catch {
       setError("Terjadi kesalahan jaringan");
     } finally {
       setIsLoading(false);

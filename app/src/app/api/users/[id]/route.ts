@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { errorMessage } from "@/lib/errors";
 import { getSessionUserId } from "@/lib/session";
 
 // Updates the signed-in user's username, password and/or preferences.
@@ -48,7 +49,7 @@ export async function PUT(
       await adminDb.collection("householdotp_users").doc(userId).update(update);
     }
     return NextResponse.json({ success: true, message: "Profile updated" });
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+  } catch (e) {
+    return NextResponse.json({ error: errorMessage(e) }, { status: 500 });
   }
 }

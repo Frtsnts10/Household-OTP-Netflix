@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { motion, AnimatePresence } from "framer-motion";
@@ -10,10 +10,10 @@ import Link from "next/link";
 import { Button } from "@heroui/react";
 
 type OtpData = {
-  id: number;
+  id: string;
   category: string;
   otp_code: string;
-  received_at: string;
+  received_at: string | null;
   is_read: boolean;
   receiver_email: string;
 };
@@ -22,61 +22,52 @@ const CATEGORIES = ["Semua", "Household", "Login", "Verifikasi", "Ubah Email"];
 
 export default function Home() {
   const [otps, setOtps] = useState<OtpData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("Semua");
-  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [selectedTab, setSelectedTab] = useState("Semua");
+  // Tab whose OTPs are currently shown; differs from the active tab while loading.
+  const [loadedTab, setLoadedTab] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const { data: session } = useSession();
 
-  const userId = (session?.user as any)?.id;
-  const userPreferences = (session?.user as any)?.preferences;
+  const userId = session?.user?.id;
+  const userPreferences = session?.user?.preferences;
   const visibleCategories = Array.isArray(userPreferences) && userPreferences.length > 0 ? userPreferences : CATEGORIES;
+  // Falls back to the first allowed tab when preferences hide the selected one.
+  const activeTab = visibleCategories.includes(selectedTab) ? selectedTab : visibleCategories[0];
+  const isLoading = loadedTab !== activeTab;
 
-  useEffect(() => {
-    if (visibleCategories.length > 0 && !visibleCategories.includes(activeTab)) {
-      setActiveTab(visibleCategories[0]);
-    }
-  }, [visibleCategories, activeTab]);
-
-  const handleCopy = (id: number, text: string) => {
+  const handleCopy = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const fetchOtps = useCallback(async () => {
-    if (!userId) return;
-    setIsLoading(true);
-    try {
-      const url = activeTab === "Semua"
-        ? `/api/otps`
-        : `/api/otps?category=${encodeURIComponent(activeTab)}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data && data.data) {
-        setOtps(data.data);
-      }
-    } catch (error) {
-      console.error("Error fetching OTPs:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [activeTab, userId]);
-
   useEffect(() => {
+    if (!userId) return;
+    // Ignores responses that arrive after the tab changed.
+    let cancelled = false;
+    const fetchOtps = async () => {
+      try {
+        const url = activeTab === "Semua"
+          ? `/api/otps`
+          : `/api/otps?category=${encodeURIComponent(activeTab)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!cancelled && data && data.data) {
+          setOtps(data.data);
+        }
+      } catch (error) {
+        console.error("Error fetching OTPs:", error);
+      } finally {
+        if (!cancelled) setLoadedTab(activeTab);
+      }
+    };
     fetchOtps();
     const interval = setInterval(fetchOtps, 10000);
-    return () => clearInterval(interval);
-  }, [fetchOtps]);
-
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case "Household": return "primary";
-      case "Login": return "success";
-      case "Verifikasi": return "warning";
-      case "Ubah Email": return "danger";
-      default: return "default";
-    }
-  };
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [activeTab, userId]);
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white p-4 md:p-8 flex flex-col items-center selection:bg-red-500/30">
@@ -119,7 +110,7 @@ export default function Home() {
               <Button
                 key={cat}
                 radius="full"
-                onPress={() => setActiveTab(cat)}
+                onPress={() => setSelectedTab(cat)}
                 className={`h-10 md:h-12 font-semibold tracking-wide transition-all duration-300 ${
                   activeTab === cat
                     ? "bg-gradient-to-r from-red-600 to-red-700 shadow-red-500/20 text-white shadow-lg"
@@ -160,7 +151,9 @@ export default function Home() {
           ) : (
             <AnimatePresence mode="popLayout">
               {otps.map((otp) => {
-                const isExpired = new Date().getTime() - new Date(otp.received_at + "Z").getTime() > 15 * 60 * 1000;
+                // received_at is an ISO string with a timezone, or null if the write is still pending.
+                const receivedAt = otp.received_at ? new Date(otp.received_at) : null;
+                const isExpired = receivedAt !== null && new Date().getTime() - receivedAt.getTime() > 15 * 60 * 1000;
                 
                 return (
                 <motion.div
@@ -198,7 +191,7 @@ export default function Home() {
                         )}
                         <div className="flex items-center text-[11px]">
                           <FiClock className="mr-1.5 opacity-70" />
-                          {formatDistanceToNow(new Date(otp.received_at + "Z"), { addSuffix: true, locale: localeId })}
+                          {receivedAt ? formatDistanceToNow(receivedAt, { addSuffix: true, locale: localeId }) : "baru saja"}
                         </div>
                       </div>
                     </div>

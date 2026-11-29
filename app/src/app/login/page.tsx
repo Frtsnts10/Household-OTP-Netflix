@@ -26,7 +26,7 @@ function LoginContent() {
     setIsLoading(true);
     setError("");
 
-    const payload: any = {
+    const payload: Record<string, string | boolean> = {
       redirect: false,
       username,
       password,

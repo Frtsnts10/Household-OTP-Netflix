@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
+import { errorMessage } from "@/lib/errors";
 import { getSessionUserId } from "@/lib/session";
 import { RATE_LIMITS, getRetryAfter, recordAttempt, tooManyRequests } from "@/lib/rateLimit";
 import speakeasy from "speakeasy";
@@ -31,5 +32,5 @@ export async function POST(req: NextRequest) {
             await recordAttempt(RATE_LIMITS.twoFactor, userId);
             return NextResponse.json({ error: "Kode token salah atau sudah kedaluwarsa" }, { status: 400 });
         }
-    } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+    } catch (e) { return NextResponse.json({ error: errorMessage(e) }, { status: 500 }); }
 }
