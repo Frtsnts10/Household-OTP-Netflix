@@ -4,6 +4,7 @@ const admin = require("firebase-admin");
 const { ImapFlow } = require("imapflow");
 const simpleParser = require("mailparser").simpleParser;
 const imapCrypto = require("./imapCrypto");
+const { findParser } = require("./parsers");
 
 // Same key as the app's IMAP_ENCRYPTION_KEY. Set with: firebase functions:secrets:set IMAP_ENCRYPTION_KEY
 const imapEncryptionKey = defineSecret("IMAP_ENCRYPTION_KEY");
@@ -88,74 +89,42 @@ const checkEmailAccount = async (email, password, imap_host, imap_port) => {
             const messages = client.fetch({ seen: false }, { uid: true, source: true, envelope: true });
             
             for await (let msg of messages) {
-                const envelope = msg.envelope;
-                const fromAddress = envelope.from && envelope.from[0] ? envelope.from[0].address : '';
-                const fromName = envelope.from && envelope.from[0] ? envelope.from[0].name : '';
-                
-                if (!fromAddress.toLowerCase().includes('netflix') && !(fromName && fromName.toLowerCase().includes('netflix'))) {
-                    continue; 
-                }
-                
+                const sender = msg.envelope.from && msg.envelope.from[0] ? msg.envelope.from[0] : {};
+                const parser = findParser({ fromAddress: sender.address || '', fromName: sender.name || '' });
+                if (!parser) continue;
+
                 const parsed = await simpleParser(msg.source);
-                const subject = (parsed.subject || '').toLowerCase();
-                const body = parsed.text || parsed.html || '';
+                const result = parser.parse({ subject: parsed.subject || '', body: parsed.text || parsed.html || '' });
 
-                let category = 'Lainnya';
-                if (subject.includes('kode akses sementara') || subject.includes('temporary access') || subject.includes('household')) {
-                    category = 'Household';
-                } else if (subject.includes('kode masukmu') || subject.includes('sign-in code') || subject.includes('sign in')) {
-                    category = 'Login';
-                } else if (subject.includes('kode verifikasi') || subject.includes('verification code') || subject.includes('verify')) {
-                    category = 'Verifikasi';
-                } else if (subject.includes('ubah email') || subject.includes('update email') || subject.includes('change email')) {
-                    category = 'Ubah Email';
-                } else if (subject.includes('reset password') || subject.includes('lupa sandi') || subject.includes('forgot password') || subject.includes('atur ulang sandi') || subject.includes('reset sandi')) {
-                    category = 'Reset Password';
-                }
+                if (result) {
+                    const { category, code: otpCode } = result;
+                    // Check for recent duplicate
+                    const twoHoursAgo = new Date();
+                    twoHoursAgo.setHours(twoHoursAgo.getHours() - 2);
 
-                if (category) {
-                    let otpCode = null;
-                    const codeMatch = body.match(/\b\d{4,6}\b/);
-                    if (codeMatch) {
-                        otpCode = codeMatch[0];
-                    } else {
-                        const linkMatch = body.match(/https?:\/\/[^\s\])"'>]+/);
-                        if (linkMatch) {
-                            otpCode = linkMatch[0];
-                            if (category === 'Lainnya' && (otpCode.includes('phonenumber') || otpCode.includes('verify'))) {
-                                category = 'Verifikasi';
-                            }
-                        }
-                    }
+                    // Equality filters only (no composite index needed); the time window is checked here.
+                    const existingOtps = await db.collection("netflix_otps")
+                        .where("receiver_email", "==", email)
+                        .where("otp_code", "==", otpCode)
+                        .get();
+                    const isRecentDuplicate = existingOtps.docs.some(doc => {
+                        const receivedAt = doc.data().received_at;
+                        return receivedAt && receivedAt.toDate() > twoHoursAgo;
+                    });
 
-                    if (otpCode) {
-                        // Check for recent duplicate
-                        const twoHoursAgo = new Date();
-                        twoHoursAgo.setHours(twoHoursAgo.getHours() - 2);
-
-                        // Equality filters only (no composite index needed); the time window is checked here.
-                        const existingOtps = await db.collection("netflix_otps")
-                            .where("receiver_email", "==", email)
-                            .where("otp_code", "==", otpCode)
-                            .get();
-                        const isRecentDuplicate = existingOtps.docs.some(doc => {
-                            const receivedAt = doc.data().received_at;
-                            return receivedAt && receivedAt.toDate() > twoHoursAgo;
+                    if (!isRecentDuplicate) {
+                        await db.collection("netflix_otps").add({
+                            service: parser.service,
+                            category,
+                            otp_code: otpCode,
+                            receiver_email: email,
+                            received_at: admin.firestore.FieldValue.serverTimestamp(),
+                            is_read: false,
+                            expiresAt: admin.firestore.Timestamp.fromMillis(Date.now() + OTP_TTL_MS)
                         });
-
-                        if (!isRecentDuplicate) {
-                            await db.collection("netflix_otps").add({
-                                category,
-                                otp_code: otpCode,
-                                receiver_email: email,
-                                received_at: admin.firestore.FieldValue.serverTimestamp(),
-                                is_read: false,
-                                expiresAt: admin.firestore.Timestamp.fromMillis(Date.now() + OTP_TTL_MS)
-                            });
-                            console.log(`[IMAP - ${email}] Saved OTP: ${category} - ${otpCode}`);
-                        } else {
-                            console.log(`[IMAP - ${email}] Skipping duplicate OTP/Link`);
-                        }
+                        console.log(`[IMAP - ${email}] Saved OTP: ${category} - ${otpCode}`);
+                    } else {
+                        console.log(`[IMAP - ${email}] Skipping duplicate OTP/Link`);
                     }
                 }
 
