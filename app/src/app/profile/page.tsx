@@ -7,7 +7,8 @@ import { FiUser, FiLock, FiArrowLeft, FiSave, FiMail, FiTrash2, FiPlus, FiShield
 import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Button, useDisclosure, Input, Checkbox } from "@heroui/react";
+import { Modal, Button, Checkbox, Label } from "@heroui/react";
+import { FormField } from "@/components";
 
 const ALL_CATEGORIES = ["Semua", "Household", "Login", "Verifikasi", "Ubah Email", "Reset Password"];
 const OTHER_CATEGORIES = ["Household", "Login", "Verifikasi", "Ubah Email", "Reset Password"];
@@ -49,7 +50,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
   const [emailError, setEmailError] = useState("");
 
   // Modal State
-  const { isOpen, onOpen, onOpenChange } = useDisclosure();
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [emailToDelete, setEmailToDelete] = useState<string | null>(null);
 
   // 2FA State
@@ -174,7 +175,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
       const res = await fetch(`/api/emails/${emailToDelete}`, { method: "DELETE" });
       if (res.ok) {
         fetchEmails();
-        onOpenChange(); // Close modal
+        setIsDeleteOpen(false);
       }
     } catch {
       console.error("Failed to delete email");
@@ -253,10 +254,8 @@ function ProfileForm({ user }: { user: Session["user"] }) {
         className="w-full max-w-3xl flex flex-col gap-8"
       >
         <div>
-          <Link href="/">
-            <Button variant="light" className="text-neutral-400 hover:text-white transition-colors mb-6 text-sm px-0" startContent={<FiArrowLeft />}>
-              Kembali ke Dashboard
-            </Button>
+          <Link href="/" className="inline-flex items-center gap-2 text-neutral-400 hover:text-white transition-colors mb-6 text-sm">
+            <FiArrowLeft /> Kembali ke Dashboard
           </Link>
           
           <div className="text-center">
@@ -272,35 +271,24 @@ function ProfileForm({ user }: { user: Session["user"] }) {
           <div className="bg-neutral-900/60 border border-white/10 backdrop-blur-xl shadow-lg rounded-2xl p-6">
             <h2 className="text-xl font-bold text-white mb-6">Profil Login</h2>
             <form onSubmit={handleUpdate} className="flex flex-col gap-4">
-              <Input
+              <FormField
                 isRequired
-                type="text"
                 label="Username Baru"
                 placeholder="Masukkan username"
-                labelPlacement="outside"
-                startContent={<FiUser className="text-neutral-500 shrink-0" />}
+                autoComplete="username"
+                icon={<FiUser className="shrink-0" />}
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                classNames={{
-                  inputWrapper: "bg-neutral-900/50 border-neutral-700 hover:border-red-500/50 focus-within:border-red-500",
-                  input: "text-white",
-                  label: "text-neutral-300 font-medium"
-                }}
+                onChange={setUsername}
               />
 
-              <Input
+              <FormField
                 type="password"
                 label="Password Baru"
                 placeholder="Kosongkan jika tak diubah"
-                labelPlacement="outside"
-                startContent={<FiLock className="text-neutral-500 shrink-0" />}
+                autoComplete="new-password"
+                icon={<FiLock className="shrink-0" />}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                classNames={{
-                  inputWrapper: "bg-neutral-900/50 border-neutral-700 hover:border-red-500/50 focus-within:border-red-500",
-                  input: "text-white",
-                  label: "text-neutral-300 font-medium"
-                }}
+                onChange={setPassword}
               />
 
               {error && <p className="text-red-500 text-xs font-medium">{error}</p>}
@@ -308,10 +296,11 @@ function ProfileForm({ user }: { user: Session["user"] }) {
 
               <Button 
                 type="submit" 
-                isLoading={isLoading}
-                className="w-full font-semibold bg-neutral-800 hover:bg-neutral-700 text-white py-6 rounded-xl transition-all mt-2"
-                startContent={!isLoading && <FiSave />}
+                variant="secondary"
+                isPending={isLoading}
+                className="w-full font-semibold bg-neutral-800 hover:bg-neutral-700 text-white h-12 rounded-xl transition-all mt-2"
               >
+                {!isLoading && <FiSave />}
                 {isLoading ? "Menyimpan..." : "Simpan Profil"}
               </Button>
             </form>
@@ -338,14 +327,13 @@ function ProfileForm({ user }: { user: Session["user"] }) {
                       </div>
                       <Button 
                         isIconOnly
-                        variant="light"
-                        color="danger"
+                        variant="ghost"
+                        aria-label="Hapus email"
                         onPress={() => {
                           setEmailToDelete(email.id);
-                          onOpen();
+                          setIsDeleteOpen(true);
                         }}
                         className="text-neutral-500 hover:text-red-500 rounded-lg transition-colors"
-                        title="Hapus email"
                       >
                         <FiTrash2 />
                       </Button>
@@ -356,62 +344,54 @@ function ProfileForm({ user }: { user: Session["user"] }) {
             </div>
 
             <form onSubmit={handleAddEmail} className="flex flex-col gap-4 pt-4 border-t border-white/5">
-              <Input
+              <FormField
+                compact
                 isRequired
                 type="email"
+                ariaLabel="Alamat email"
                 placeholder="Alamat Email (misal: admin@alflix.com)"
                 value={newEmail}
-                onChange={(e) => setNewEmail(e.target.value)}
-                classNames={{
-                  inputWrapper: "bg-[#050505] border-neutral-800 focus-within:border-red-500/50",
-                  input: "text-white text-sm"
-                }}
+                onChange={setNewEmail}
               />
-              <Input
+              <FormField
+                compact
                 isRequired
                 type="password"
+                ariaLabel="Sandi aplikasi"
                 placeholder="Sandi Aplikasi (App Password)"
+                autoComplete="off"
                 value={newAppPassword}
-                onChange={(e) => setNewAppPassword(e.target.value)}
-                classNames={{
-                  inputWrapper: "bg-[#050505] border-neutral-800 focus-within:border-red-500/50",
-                  input: "text-white text-sm"
-                }}
+                onChange={setNewAppPassword}
               />
               <div className="flex gap-3">
-                <Input
+                <FormField
+                  compact
                   isRequired
-                  type="text"
+                  ariaLabel="IMAP host"
                   placeholder="IMAP Host (contoh: mail.alflix.com)"
                   value={newImapHost}
-                  onChange={(e) => setNewImapHost(e.target.value)}
-                  className="w-2/3"
-                  classNames={{
-                    inputWrapper: "bg-[#050505] border-neutral-800 focus-within:border-red-500/50",
-                    input: "text-white text-sm"
-                  }}
+                  onChange={setNewImapHost}
+                  className="flex-1"
                 />
-                <Input
+                <FormField
+                  compact
                   isRequired
                   type="number"
+                  ariaLabel="IMAP port"
                   placeholder="Port (993)"
                   value={newImapPort}
-                  onChange={(e) => setNewImapPort(e.target.value)}
-                  className="w-1/3"
-                  classNames={{
-                    inputWrapper: "bg-[#050505] border-neutral-800 focus-within:border-red-500/50",
-                    input: "text-white text-sm"
-                  }}
+                  onChange={setNewImapPort}
+                  className="w-24 shrink-0"
                 />
               </div>
               {emailError && <p className="text-red-500 text-xs font-medium">{emailError}</p>}
               <Button 
                 type="submit" 
-                color="danger"
-                isLoading={emailLoading}
-                className="w-full font-semibold shadow-lg shadow-red-500/20 py-6 rounded-xl"
-                startContent={!emailLoading && <FiPlus />}
+                variant="danger"
+                isPending={emailLoading}
+                className="w-full font-semibold shadow-lg shadow-red-500/20 h-12 rounded-xl"
               >
+                {!emailLoading && <FiPlus />}
                 {emailLoading ? "Menambahkan..." : "Tambah Email"}
               </Button>
             </form>
@@ -428,14 +408,17 @@ function ProfileForm({ user }: { user: Session["user"] }) {
               <Checkbox 
                 key={cat}
                 isSelected={preferences.includes(cat)}
-                onValueChange={(checked) => handleToggleCategory(cat, checked)}
-                color="danger"
-                classNames={{
-                  base: "px-4 py-3 m-0 bg-neutral-900/50 border border-neutral-700/50 rounded-xl hover:border-red-500/30 hover:bg-neutral-800/50 transition-all cursor-pointer w-auto min-w-[120px] justify-start",
-                  label: `text-sm font-medium transition-colors ${preferences.includes(cat) ? 'text-white' : 'text-neutral-500'}`
-                }}
+                onChange={(checked) => handleToggleCategory(cat, checked)}
+                className="px-4 py-3 m-0 bg-neutral-900/50 border border-neutral-700/50 rounded-xl hover:border-red-500/30 hover:bg-neutral-800/50 transition-all cursor-pointer w-auto min-w-[120px]"
               >
-                {cat}
+                <Checkbox.Content className="flex items-center gap-2">
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+                  <Label className={`text-sm font-medium transition-colors cursor-pointer ${preferences.includes(cat) ? 'text-white' : 'text-neutral-500'}`}>
+                    {cat}
+                  </Label>
+                </Checkbox.Content>
               </Checkbox>
             ))}
           </div>
@@ -443,11 +426,11 @@ function ProfileForm({ user }: { user: Session["user"] }) {
           <div className="mt-6 pt-6 border-t border-white/10 flex justify-end">
              <Button 
                 onPress={handleUpdatePreferences}
-                isLoading={prefLoading}
-                color="danger"
+                isPending={prefLoading}
+                variant="danger"
                 className="font-semibold shadow-lg shadow-red-500/20 px-6 rounded-xl"
-                startContent={!prefLoading && <FiSave />}
               >
+                {!prefLoading && <FiSave />}
                 {prefLoading ? "Menyimpan..." : "Simpan Preferensi"}
              </Button>
           </div>
@@ -478,17 +461,16 @@ function ProfileForm({ user }: { user: Session["user"] }) {
 
             {!is2FAEnabled ? (
               <Button 
-                color="danger" 
+                variant="danger" 
                 onPress={handleGenerate2FA}
-                isLoading={setupLoading}
+                isPending={setupLoading}
                 className="w-full md:w-auto font-semibold px-8"
               >
                 Aktifkan 2FA
               </Button>
             ) : (
               <Button 
-                variant="bordered"
-                color="default" 
+                variant="outline"
                 isDisabled
                 className="w-full md:w-auto text-neutral-500 border-neutral-800"
               >
@@ -500,87 +482,85 @@ function ProfileForm({ user }: { user: Session["user"] }) {
       </motion.div>
 
       {/* Delete Confirmation Modal */}
-      <Modal isOpen={isOpen} onOpenChange={onOpenChange} classNames={{ base: "bg-[#18181b] border border-white/10 text-white", closeButton: "hover:bg-white/10 active:bg-white/10" }}>
-        <ModalContent>
-          {(onClose) => (
-            <>
-              <ModalHeader className="flex flex-col gap-1">Hapus Email IMAP</ModalHeader>
-              <ModalBody>
-                <p className="text-neutral-300">
-                  Apakah Anda yakin ingin menghapus email ini? OTP Netflix yang masuk ke email ini tidak akan ditangkap lagi oleh sistem.
-                </p>
-              </ModalBody>
-              <ModalFooter>
-                <Button color="default" variant="light" onPress={onClose} className="text-neutral-300">
-                  Batal
-                </Button>
-                <Button color="danger" onPress={handleDeleteEmail}>
-                  Ya, Hapus
-                </Button>
-              </ModalFooter>
-            </>
-          )}
-        </ModalContent>
-      </Modal>
+      <Modal.Backdrop isOpen={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+        <Modal.Container>
+          <Modal.Dialog className="bg-[#18181b] border border-white/10 text-white">
+            <Modal.CloseTrigger className="hover:bg-white/10" />
+            <Modal.Header>
+              <Modal.Heading>Hapus Email IMAP</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body>
+              <p className="text-neutral-300">
+                Apakah Anda yakin ingin menghapus email ini? OTP Netflix yang masuk ke email ini tidak akan ditangkap lagi oleh sistem.
+              </p>
+            </Modal.Body>
+            <Modal.Footer>
+              <Button slot="close" variant="ghost" className="text-neutral-300">
+                Batal
+              </Button>
+              <Button variant="danger" onPress={handleDeleteEmail}>
+                Ya, Hapus
+              </Button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
 
       {/* 2FA Setup Modal */}
-      <Modal isOpen={is2FAModalOpen} onOpenChange={setIs2FAModalOpen} isDismissable={false} hideCloseButton classNames={{ base: "bg-[#18181b] border border-white/10 text-white" }}>
-        <ModalContent>
-          {() => (
-            <>
-              <ModalHeader className="flex flex-col gap-1 text-center items-center">
-                <FiShield className="text-4xl text-red-500 mb-2" />
-                Konfigurasi 2FA
-              </ModalHeader>
-              <ModalBody className="items-center pb-6">
-                <p className="text-neutral-300 text-sm text-center mb-4">
-                  1. Buka aplikasi Google Authenticator atau Apple Passwords.<br/>
-                  2. Scan QR Code di bawah ini.
-                </p>
-                {qrCodeData && (
-                  <div className="bg-white p-4 rounded-xl mb-4">
-                    {/* A data: URL from the server; next/image would not optimize it anyway. */}
-                    <Image src={qrCodeData} alt="2FA QR Code" width={192} height={192} unoptimized className="w-48 h-48" />
-                  </div>
-                )}
-                
-                <p className="text-neutral-300 text-sm text-center mb-4">
-                  3. Masukkan 6-digit PIN yang muncul di aplikasi Anda untuk memverifikasi.
-                </p>
-                
-                <Input
-                  autoFocus
-                  type="text"
-                  placeholder="Contoh: 123456"
-                  maxLength={6}
-                  value={twoFactorPin}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setTwoFactorPin(val);
-                    if (val.length === 6) {
-                      handleVerify2FA(val);
-                    }
-                  }}
-                  classNames={{
-                    inputWrapper: "bg-[#050505] border-neutral-800 focus-within:border-red-500/50 max-w-[200px] mx-auto",
-                    input: "text-white text-center tracking-[0.5em] font-mono text-lg"
-                  }}
-                />
-                
-                {setupError && <p className="text-red-500 text-xs mt-2">{setupError}</p>}
-              </ModalBody>
-              <ModalFooter className="flex justify-between">
-                <Button color="default" variant="light" onPress={() => setIs2FAModalOpen(false)} className="text-neutral-300">
-                  Batal
-                </Button>
-                <Button color="danger" onPress={() => handleVerify2FA()} isLoading={verifyLoading} isDisabled={twoFactorPin.length < 6}>
-                  Verifikasi & Aktifkan
-                </Button>
-              </ModalFooter>
-            </>
-          )}
-        </ModalContent>
-      </Modal>
+      <Modal.Backdrop isOpen={is2FAModalOpen} onOpenChange={setIs2FAModalOpen} isDismissable={false}>
+        <Modal.Container>
+          <Modal.Dialog className="bg-[#18181b] border border-white/10 text-white">
+            <Modal.Header className="flex flex-col gap-1 text-center items-center">
+              <FiShield className="text-4xl text-red-500 mb-2" />
+              <Modal.Heading>Konfigurasi 2FA</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body className="flex flex-col items-center pb-6">
+              <p className="text-neutral-300 text-sm text-center mb-4">
+                1. Buka aplikasi Google Authenticator atau Apple Passwords.<br/>
+                2. Scan QR Code di bawah ini.
+              </p>
+              {qrCodeData && (
+                <div className="bg-white p-4 rounded-xl mb-4">
+                  {/* A data: URL from the server; next/image would not optimize it anyway. */}
+                  <Image src={qrCodeData} alt="2FA QR Code" width={192} height={192} unoptimized className="w-48 h-48" />
+                </div>
+              )}
+              
+              <p className="text-neutral-300 text-sm text-center mb-4">
+                3. Masukkan 6-digit PIN yang muncul di aplikasi Anda untuk memverifikasi.
+              </p>
+              
+              <FormField
+                compact
+                autoFocus
+                ariaLabel="Kode 2FA"
+                placeholder="Contoh: 123456"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={twoFactorPin}
+                onChange={(val) => {
+                  setTwoFactorPin(val);
+                  if (val.length === 6) {
+                    handleVerify2FA(val);
+                  }
+                }}
+                className="w-[200px] mx-auto"
+                inputClassName="text-center tracking-[0.5em] font-mono text-lg"
+              />
+              
+              {setupError && <p className="text-red-500 text-xs mt-2">{setupError}</p>}
+            </Modal.Body>
+            <Modal.Footer className="flex justify-between">
+              <Button slot="close" variant="ghost" className="text-neutral-300">
+                Batal
+              </Button>
+              <Button variant="danger" onPress={() => handleVerify2FA()} isPending={verifyLoading} isDisabled={twoFactorPin.length < 6}>
+                Verifikasi & Aktifkan
+              </Button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
     </div>
   );
 }

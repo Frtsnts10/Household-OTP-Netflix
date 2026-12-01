@@ -1,9 +1,15 @@
 @import "tailwindcss";
-@plugin "./hero.ts";
-/* HeroUI component classes live in its package, which Tailwind does not scan by default. */
-@source "../../node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}";
+/* HeroUI 3 styles; must come after tailwindcss. Dark theme follows <html class="dark">. */
+@import "@heroui/styles";
 /* Same as darkMode: "class" in the old tailwind.config.ts. */
 @custom-variant dark (&:is(.dark *));
+
+/* HeroUI's accent (selected checkboxes, focus rings) in the app's red (red-600). */
+.dark,
+[data-theme="dark"] {
+  --accent: oklch(0.577 0.245 27.325);
+  --accent-foreground: oklch(0.985 0 0);
+}
 
 /* Tailwind 3 defaults that Tailwind 4 changed, kept so the UI looks the same:
    borders without a color were gray-200, and buttons had a pointer cursor. */
