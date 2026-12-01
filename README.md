@@ -123,6 +123,10 @@ npm test                 # unit test parser email Netflix dan enkripsi
 npm run test:e2e         # function + skrip migrasi di atas Firestore emulator
 ```
 
+**Catatan versi tooling (`app/package.json`):**
+- `overrides.eslint` memaksa ESLint 10 untuk plugin bawaan `eslint-config-next` (`eslint-plugin-react`, `jsx-a11y`, `import`) yang belum mencantumkan ESLint 10 di peer dependency-nya. Sudah diuji: semua aturan tetap jalan. Hapus override ini setelah plugin tersebut mendukung ESLint 10.
+- TypeScript dikunci di 6.0 (`~6.0.3`): `typescript-eslint` baru mendukung `< 6.1`, dan TypeScript 7 (compiler native) membuat lint gagal total. Naikkan ke 7 setelah `typescript-eslint` mendukungnya.
+
 Parser email ada di `functions/parsers/`. Untuk menambah layanan lain, buat modul dengan bentuk yang sama seperti `parsers/netflix.js` dan daftarkan di `parsers/index.js`.
 
 ---
