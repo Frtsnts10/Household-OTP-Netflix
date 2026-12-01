@@ -7,7 +7,8 @@ import { Suspense } from "react";
 
 import { FiLock, FiUser, FiShield } from "react-icons/fi";
 import { motion, AnimatePresence } from "framer-motion";
-import { Input, Button } from "@heroui/react";
+import { Button } from "@heroui/react";
+import { FormField } from "@/components";
 import Link from "next/link";
 
 function LoginContent() {
@@ -86,37 +87,26 @@ function LoginContent() {
                     exit={{ opacity: 0, x: -20 }}
                     className="flex flex-col gap-6"
                   >
-                    <Input
+                    <FormField
                       autoFocus
                       isRequired
-                      type="text"
                       label="Username"
                       placeholder="Masukkan username"
-                      labelPlacement="outside"
-                      startContent={<FiUser className="text-neutral-500 shrink-0" />}
+                      autoComplete="username"
+                      icon={<FiUser className="shrink-0" />}
                       value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      classNames={{
-                        inputWrapper: "bg-neutral-900/50 border-neutral-700 hover:border-red-500/50 focus-within:border-red-500",
-                        input: "text-white",
-                        label: "text-neutral-300 font-medium"
-                      }}
+                      onChange={setUsername}
                     />
                     
-                    <Input
+                    <FormField
                       isRequired
                       type="password"
                       label="Password"
                       placeholder="Masukkan password"
-                      labelPlacement="outside"
-                      startContent={<FiLock className="text-neutral-500 shrink-0" />}
+                      autoComplete="current-password"
+                      icon={<FiLock className="shrink-0" />}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      classNames={{
-                        inputWrapper: "bg-neutral-900/50 border-neutral-700 hover:border-red-500/50 focus-within:border-red-500",
-                        input: "text-white",
-                        label: "text-neutral-300 font-medium"
-                      }}
+                      onChange={setPassword}
                     />
                   </motion.div>
                 ) : (
@@ -132,28 +122,22 @@ function LoginContent() {
                       <p className="text-sm text-red-200">Akun Anda dilindungi oleh 2FA. Masukkan 6-digit kode dari aplikasi Authenticator.</p>
                     </div>
 
-                    <Input
+                    <FormField
                       autoFocus
                       isRequired
-                      type="text"
                       label="Kode 2FA"
                       placeholder="Contoh: 123456"
-                      labelPlacement="outside"
+                      autoComplete="one-time-code"
                       maxLength={6}
-                      startContent={<FiShield className="text-neutral-500 shrink-0" />}
+                      icon={<FiShield className="shrink-0" />}
                       value={twoFactorToken}
-                      onChange={(e) => {
-                        const val = e.target.value;
+                      onChange={(val) => {
                         setTwoFactorToken(val);
                         if (val.length === 6) {
                           handleLogin(undefined, val);
                         }
                       }}
-                      classNames={{
-                        inputWrapper: "bg-neutral-900/50 border-neutral-700 hover:border-red-500/50 focus-within:border-red-500",
-                        input: "text-white text-center tracking-[0.5em] font-mono",
-                        label: "text-neutral-300 font-medium"
-                      }}
+                      inputClassName="text-center tracking-[0.5em] font-mono"
                     />
                   </motion.div>
                 )}
@@ -165,9 +149,9 @@ function LoginContent() {
 
               <Button 
                 type="submit" 
-                color="danger"
-                isLoading={isLoading}
-                className="w-full font-semibold shadow-lg shadow-red-500/20 mt-2 py-6 rounded-xl"
+                variant="danger"
+                isPending={isLoading}
+                className="w-full font-semibold shadow-lg shadow-red-500/20 mt-2 h-12 rounded-xl"
               >
                 {isLoading ? "Memproses..." : show2FA ? "Verifikasi" : "Masuk"}
               </Button>

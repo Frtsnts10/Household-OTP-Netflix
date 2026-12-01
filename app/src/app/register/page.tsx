@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FiLock, FiUser, FiMail, FiEye, FiEyeOff } from "react-icons/fi";
 import { motion } from "framer-motion";
-import { Input, Button } from "@heroui/react";
+import { Button } from "@heroui/react";
+import { FormField } from "@/components";
 import Link from "next/link";
 
 export default function RegisterPage() {
@@ -89,103 +90,60 @@ export default function RegisterPage() {
           <div className="p-8">
             <form onSubmit={handleRegister} className="flex flex-col gap-6">
               
-              <Input
+              <FormField
                 autoFocus
                 isRequired
-                type="text"
                 label="Nama Lengkap"
                 placeholder="Masukkan nama lengkap Anda"
-                labelPlacement="outside"
-                startContent={<FiUser className="text-neutral-500 shrink-0" />}
+                autoComplete="name"
+                icon={<FiUser className="shrink-0" />}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                classNames={{
-                  inputWrapper: "bg-neutral-900/50 border-neutral-700 hover:border-red-500/50 focus-within:border-red-500",
-                  input: "text-white",
-                  label: "text-neutral-300 font-medium"
-                }}
+                onChange={setName}
               />
 
-              <Input
+              <FormField
                 isRequired
                 type="email"
                 label="Email"
                 placeholder="Masukkan alamat email Anda"
-                labelPlacement="outside"
-                startContent={<FiMail className="text-neutral-500 shrink-0" />}
+                autoComplete="email"
+                icon={<FiMail className="shrink-0" />}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                classNames={{
-                  inputWrapper: "bg-neutral-900/50 border-neutral-700 hover:border-red-500/50 focus-within:border-red-500",
-                  input: "text-white",
-                  label: "text-neutral-300 font-medium"
-                }}
+                onChange={setEmail}
               />
 
-              <Input
+              <FormField
                 isRequired
-                type="text"
                 label="Username Baru"
                 placeholder="Buat username tanpa spasi"
-                labelPlacement="outside"
-                startContent={<FiUser className="text-neutral-500 shrink-0" />}
+                autoComplete="username"
+                icon={<FiUser className="shrink-0" />}
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                classNames={{
-                  inputWrapper: "bg-neutral-900/50 border-neutral-700 hover:border-red-500/50 focus-within:border-red-500",
-                  input: "text-white",
-                  label: "text-neutral-300 font-medium"
-                }}
+                onChange={setUsername}
               />
               
-              <Input
+              <FormField
                 isRequired
                 type={isVisible ? "text" : "password"}
                 label="Password Baru"
                 placeholder="Buat password (min. 6 karakter)"
-                labelPlacement="outside"
-                startContent={<FiLock className="text-neutral-500 shrink-0" />}
-                endContent={
-                  <button className="focus:outline-hidden" type="button" onClick={toggleVisibility} aria-label="toggle password visibility">
-                    {isVisible ? (
-                      <FiEyeOff className="text-2xl text-default-400 pointer-events-none" />
-                    ) : (
-                      <FiEye className="text-2xl text-default-400 pointer-events-none" />
-                    )}
-                  </button>
-                }
+                autoComplete="new-password"
+                icon={<FiLock className="shrink-0" />}
+                suffix={<VisibilityToggle visible={isVisible} onToggle={toggleVisibility} />}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                classNames={{
-                  inputWrapper: "bg-neutral-900/50 border-neutral-700 hover:border-red-500/50 focus-within:border-red-500",
-                  input: "text-white",
-                  label: "text-neutral-300 font-medium"
-                }}
+                onChange={setPassword}
               />
 
-              <Input
+              <FormField
                 isRequired
                 type={isConfirmVisible ? "text" : "password"}
                 label="Konfirmasi Password"
                 placeholder="Ulangi password Anda"
-                labelPlacement="outside"
-                startContent={<FiLock className="text-neutral-500 shrink-0" />}
-                endContent={
-                  <button className="focus:outline-hidden" type="button" onClick={toggleConfirmVisibility} aria-label="toggle password visibility">
-                    {isConfirmVisible ? (
-                      <FiEyeOff className="text-2xl text-default-400 pointer-events-none" />
-                    ) : (
-                      <FiEye className="text-2xl text-default-400 pointer-events-none" />
-                    )}
-                  </button>
-                }
+                autoComplete="new-password"
+                icon={<FiLock className="shrink-0" />}
+                suffix={<VisibilityToggle visible={isConfirmVisible} onToggle={toggleConfirmVisibility} />}
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                classNames={{
-                  inputWrapper: "bg-neutral-900/50 border-neutral-700 hover:border-red-500/50 focus-within:border-red-500",
-                  input: "text-white",
-                  label: "text-neutral-300 font-medium"
-                }}
+                onChange={setConfirmPassword}
               />
 
               {error && (
@@ -194,9 +152,9 @@ export default function RegisterPage() {
 
               <Button 
                 type="submit" 
-                color="danger"
-                isLoading={isLoading}
-                className="w-full font-semibold shadow-lg shadow-red-500/20 mt-2 py-6 rounded-xl"
+                variant="danger"
+                isPending={isLoading}
+                className="w-full font-semibold shadow-lg shadow-red-500/20 mt-2 h-12 rounded-xl"
               >
                 {isLoading ? "Memproses..." : "Daftar Akun"}
               </Button>
@@ -211,5 +169,17 @@ export default function RegisterPage() {
         </div>
       </motion.div>
     </div>
+  );
+}
+
+function VisibilityToggle({ visible, onToggle }: { visible: boolean; onToggle: () => void }) {
+  return (
+    <button className="focus:outline-hidden" type="button" onClick={onToggle} aria-label="toggle password visibility">
+      {visible ? (
+        <FiEyeOff className="text-xl text-neutral-400 pointer-events-none" />
+      ) : (
+        <FiEye className="text-xl text-neutral-400 pointer-events-none" />
+      )}
+    </button>
   );
 }

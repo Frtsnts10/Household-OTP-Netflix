@@ -75,16 +75,14 @@ export default function Home() {
         {/* Header Section */}
         <div className="flex justify-end gap-3 w-full mb-8 relative z-50">
           <Link href="/profile">
-            <Button radius="full" variant="flat" className="bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-medium text-sm">
+            <Button variant="ghost" className="rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-medium text-sm">
               <FiUser /> Profil
             </Button>
           </Link>
           <Button 
-            radius="full"
-            variant="flat"
-            color="danger"
+            variant="ghost"
             onPress={() => signOut({ callbackUrl: "/login" })}
-            className="bg-red-500/10 hover:bg-red-500/20 text-red-500 font-medium text-sm"
+            className="rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-500 font-medium text-sm"
           >
             <FiLogOut /> Keluar
           </Button>
@@ -109,9 +107,9 @@ export default function Home() {
             {visibleCategories.map((cat) => (
               <Button
                 key={cat}
-                radius="full"
+                variant="ghost"
                 onPress={() => setSelectedTab(cat)}
-                className={`h-10 md:h-12 font-semibold tracking-wide transition-all duration-300 ${
+                className={`rounded-full px-4 h-10 md:h-12 font-semibold tracking-wide transition-all duration-300 ${
                   activeTab === cat
                     ? "bg-linear-to-r from-red-600 to-red-700 shadow-red-500/20 text-white shadow-lg"
                     : "bg-transparent text-neutral-400 hover:text-white hover:bg-white/5"
@@ -214,10 +212,10 @@ export default function Home() {
                           </span>
                           <Button
                             isIconOnly
-                            variant="flat"
+                            variant="ghost"
+                            aria-label="Salin Kode"
                             onPress={() => handleCopy(otp.id, otp.otp_code)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 bg-neutral-800/90 hover:bg-neutral-700 backdrop-blur-md border border-white/10 text-neutral-300 opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-xl"
-                            title="Salin Kode"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-xl bg-neutral-800/90 hover:bg-neutral-700 backdrop-blur-md border border-white/10 text-neutral-300 opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-xl"
                           >
                             {copiedId === otp.id ? <FiCheck className="text-green-500 w-4 h-4" /> : <FiCopy className="w-4 h-4" />}
                           </Button>
