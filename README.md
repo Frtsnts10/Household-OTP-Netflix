@@ -115,6 +115,12 @@ TTL untuk undangan yang kedaluwarsa (sekali saja):
 gcloud firestore fields ttls update expiresAt --collection-group=householdotp_invites --enable-ttl
 ```
 
+#### Riwayat Akses OTP
+Saat seseorang menyalin kode atau membuka link verifikasi di dashboard, aksesnya dicatat di `householdotp_audit`: siapa, aksi, kategori, dan email penerima. Catatan hanya dibuat jika user memang berhak melihat OTP itu. Pemilik inbox melihat 50 akses terakhir (termasuk anggota rumah tangga) di **Profil → Riwayat Akses OTP**. Anggota tidak bisa melihatnya. Catatan disimpan 90 hari:
+```bash
+gcloud firestore fields ttls update expiresAt --collection-group=householdotp_audit --enable-ttl
+```
+
 #### Batas Percobaan (Rate Limit)
 | Aksi | Batas | Dihitung per |
 |---|---|---|

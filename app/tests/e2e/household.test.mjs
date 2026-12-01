@@ -135,3 +135,31 @@ test("manual sync: one request per minute per inbox owner, members request the o
     assert.equal((await db.collection("householdotp_sync_requests").doc(owner).get()).data().requestedBy, kid, "member's request is for the owner's inboxes");
     assert.equal((await call("/api/emails/sync", { as: owner, method: "POST" })).status, 429, "shared cooldown with the owner");
 });
+
+test("audit log: allowed accesses are recorded and only the owner can read them", async () => {
+    const boss = await register("boss");
+    const kid2 = await register("kid2");
+    const outsider = await register("outsider");
+    await db.collection("householdotp_emails").add({ user_id: boss, email: "boss@x.com", password: "x" });
+    const later = Timestamp.fromMillis(Date.now() + 3600e3);
+    const household = await db.collection("netflix_otps").add({ receiver_email: "boss@x.com", category: "Household", otp_code: "7777", is_read: false, received_at: Timestamp.now(), expiresAt: later });
+    const login = await db.collection("netflix_otps").add({ receiver_email: "boss@x.com", category: "Login", otp_code: "8888", is_read: false, received_at: Timestamp.now(), expiresAt: later });
+    const code = (await call("/api/household/invites", { as: boss, method: "POST" })).json.code;
+    await call("/api/household/join", { as: kid2, method: "POST", body: { code } });
+
+    assert.equal((await call("/api/otps/access", { as: kid2, method: "POST", body: { id: household.id, action: "copy" } })).status, 200);
+    assert.equal((await call("/api/otps/access", { as: kid2, method: "POST", body: { id: login.id, action: "copy" } })).status, 404, "category not shared with members");
+    assert.equal((await call("/api/otps/access", { as: outsider, method: "POST", body: { id: household.id, action: "copy" } })).status, 404);
+    assert.equal((await call("/api/otps/access", { as: kid2, method: "POST", body: { id: household.id, action: "delete" } })).status, 400);
+    assert.equal((await call("/api/otps/access", { as: boss, method: "POST", body: { id: login.id, action: "open_link" } })).status, 200);
+
+    const audit = (await call("/api/household/audit", { as: boss })).json.data;
+    assert.deepEqual(audit.map(e => [e.username, e.isOwner, e.action, e.category]), [
+        ["boss", true, "open_link", "Login"],
+        ["kid2", false, "copy", "Household"],
+    ]);
+    assert.equal((await call("/api/household/audit", { as: kid2 })).status, 403);
+    assert.deepEqual((await call("/api/household/audit", { as: outsider })).json.data, [], "others see only their own inboxes");
+    const stored = (await db.collection("householdotp_audit").where("inbox_owner_id", "==", boss).get()).docs[0].data();
+    assert.ok(stored.expiresAt.toMillis() > Date.now() + 89 * 86400e3, "kept 90 days");
+});
