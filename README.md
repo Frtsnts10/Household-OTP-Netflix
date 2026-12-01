@@ -104,6 +104,29 @@ Buka browser di `http://localhost:3001`. Anda bisa mendaftar (Register) langsung
 
 ---
 
+## 🧪 Testing
+
+Butuh Java 21 (untuk Firestore emulator). Semua test juga dijalankan otomatis oleh GitHub Actions di setiap PR (`.github/workflows/ci.yml`).
+
+```bash
+# App (Next.js)
+cd app
+npm run lint && npm run typecheck
+npm test                 # unit test (enkripsi, preferensi)
+npm run build
+npx playwright install chromium   # sekali saja
+npm run test:e2e         # API, rate limit, dan browser test di atas Firestore emulator
+
+# Cloud Functions
+cd functions
+npm test                 # unit test parser email Netflix dan enkripsi
+npm run test:e2e         # function + skrip migrasi di atas Firestore emulator
+```
+
+Parser email ada di `functions/parsers/`. Untuk menambah layanan lain, buat modul dengan bentuk yang sama seperti `parsers/netflix.js` dan daftarkan di `parsers/index.js`.
+
+---
+
 ## 🌍 Cara Deploy ke Vercel (Produksi)
 
 Bagian antarmuka pengguna (Frontend) 100% kompatibel dengan Vercel.
