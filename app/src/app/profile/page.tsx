@@ -3,21 +3,21 @@
 import { useState, useEffect } from "react";
 import type { Session } from "next-auth";
 import { useSession, signOut } from "next-auth/react";
-import { FiUser, FiLock, FiArrowLeft, FiSave, FiMail, FiTrash2, FiPlus, FiShield, FiCheckCircle } from "react-icons/fi";
+import { FiUser, FiLock, FiArrowLeft, FiSave, FiMail, FiTrash2, FiPlus, FiShield, FiCheckCircle, FiKey } from "react-icons/fi";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { Modal, Button, Checkbox, Label } from "@heroui/react";
-import { FormField } from "@/components";
+import { EmailStatus, FormField } from "@/components";
+import type { EmailHealth } from "@/lib/emailHealth";
 
 const ALL_CATEGORIES = ["Semua", "Household", "Login", "Verifikasi", "Ubah Email", "Reset Password"];
 const OTHER_CATEGORIES = ["Household", "Login", "Verifikasi", "Ubah Email", "Reset Password"];
 
-type EmailAccount = {
+type EmailAccount = EmailHealth & {
   id: string;
   email: string;
   imap_host?: string;
-  created_at: string;
 };
 
 export default function ProfilePage() {
@@ -52,6 +52,11 @@ function ProfileForm({ user }: { user: Session["user"] }) {
   // Modal State
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [emailToDelete, setEmailToDelete] = useState<string | null>(null);
+  // "Perbarui App Password" modal
+  const [emailToUpdate, setEmailToUpdate] = useState<EmailAccount | null>(null);
+  const [updatedPassword, setUpdatedPassword] = useState("");
+  const [updateError, setUpdateError] = useState("");
+  const [updateLoading, setUpdateLoading] = useState(false);
 
   // 2FA State
   const [is2FAModalOpen, setIs2FAModalOpen] = useState(false);
@@ -179,6 +184,30 @@ function ProfileForm({ user }: { user: Session["user"] }) {
       }
     } catch {
       console.error("Failed to delete email");
+    }
+  };
+
+  const handleUpdateAppPassword = async () => {
+    if (!emailToUpdate) return;
+    setUpdateLoading(true);
+    setUpdateError("");
+    try {
+      const res = await fetch(`/api/emails/${emailToUpdate.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: updatedPassword.trim() })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setEmailToUpdate(null);
+        fetchEmails();
+      } else {
+        setUpdateError(data.error || "Gagal memperbarui sandi aplikasi");
+      }
+    } catch {
+      setUpdateError("Kesalahan jaringan");
+    } finally {
+      setUpdateLoading(false);
     }
   };
 
@@ -317,12 +346,23 @@ function ProfileForm({ user }: { user: Session["user"] }) {
               ) : (
                 <ul className="space-y-3">
                   {emails.map((email) => (
-                    <li key={email.id} className="flex justify-between items-center bg-[#050505] border border-white/5 p-3 rounded-xl">
-                      <div className="flex items-center gap-3 text-sm text-neutral-300 font-mono">
-                        <FiMail className="text-red-500" />
-                        <div>
-                          <p>{email.email}</p>
-                          <p className="text-[10px] text-neutral-600">{email.imap_host || 'imap.gmail.com'}</p>
+                    <li key={email.id} className="flex justify-between items-start gap-2 bg-[#050505] border border-white/5 p-3 rounded-xl">
+                      <div className="flex items-start gap-3 text-sm text-neutral-300 min-w-0">
+                        <FiMail className="text-red-500 mt-1 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="font-mono break-all">{email.email}</p>
+                          <p className="text-[10px] text-neutral-600 font-mono">{email.imap_host || 'imap.gmail.com'}</p>
+                          <EmailStatus health={email} />
+                          {email.syncStatus === "auth_error" && (
+                            <Button
+                              size="sm"
+                              variant="danger-soft"
+                              onPress={() => { setEmailToUpdate(email); setUpdatedPassword(""); setUpdateError(""); }}
+                              className="mt-2 rounded-lg"
+                            >
+                              <FiKey /> Perbarui App Password
+                            </Button>
+                          )}
                         </div>
                       </div>
                       <Button 
@@ -500,6 +540,42 @@ function ProfileForm({ user }: { user: Session["user"] }) {
               </Button>
               <Button variant="danger" onPress={handleDeleteEmail}>
                 Ya, Hapus
+              </Button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+
+      {/* Update App Password Modal */}
+      <Modal.Backdrop isOpen={emailToUpdate !== null} onOpenChange={open => { if (!open) setEmailToUpdate(null); }}>
+        <Modal.Container>
+          <Modal.Dialog className="bg-[#18181b] border border-white/10 text-white">
+            <Modal.CloseTrigger className="hover:bg-white/10" />
+            <Modal.Header>
+              <Modal.Heading>Perbarui App Password</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body className="flex flex-col gap-3">
+              <p className="text-neutral-300 text-sm">
+                Masukkan sandi aplikasi baru untuk <span className="font-mono">{emailToUpdate?.email}</span>. Sandi dicek dengan login IMAP sebelum disimpan, lalu inbox dicek lagi dalam satu menit.
+              </p>
+              <FormField
+                compact
+                autoFocus
+                type="password"
+                ariaLabel="Sandi aplikasi baru"
+                placeholder="Sandi Aplikasi (App Password)"
+                autoComplete="off"
+                value={updatedPassword}
+                onChange={setUpdatedPassword}
+              />
+              {updateError && <p className="text-red-500 text-xs font-medium">{updateError}</p>}
+            </Modal.Body>
+            <Modal.Footer>
+              <Button slot="close" variant="ghost" className="text-neutral-300">
+                Batal
+              </Button>
+              <Button variant="danger" onPress={handleUpdateAppPassword} isPending={updateLoading} isDisabled={!updatedPassword.trim()}>
+                Simpan
               </Button>
             </Modal.Footer>
           </Modal.Dialog>

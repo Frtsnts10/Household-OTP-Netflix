@@ -92,3 +92,34 @@ test("emails: owner can delete own email", async () => {
     assert.equal((await call(`/api/emails/${emailA.id}`, { as: A, method: "DELETE" })).status, 200);
     assert.ok(!(await emailA.get()).exists);
 });
+
+test("emails: sync health is returned, paused after 5 auth failures", async () => {
+    const id = await register("healthy");
+    const at = Timestamp.fromMillis(Date.now() - 60e3);
+    await db.collection("householdotp_emails").add({ user_id: id, email: "ok@x.com", password: "x", lastSyncStatus: "ok", lastSyncAt: at, consecutiveFailures: 0 });
+    await db.collection("householdotp_emails").add({ user_id: id, email: "bad@x.com", password: "x", lastSyncStatus: "auth_error", lastSyncAt: at, consecutiveFailures: 5, lastErrorMessage: "Invalid credentials" });
+    await db.collection("householdotp_emails").add({ user_id: id, email: "new@x.com", password: "x" });
+    const byEmail = Object.fromEntries((await call("/api/emails", { as: id })).json.data.map(e => [e.email, e]));
+    assert.equal(byEmail["ok@x.com"].syncStatus, "ok");
+    assert.equal(byEmail["ok@x.com"].lastSyncAt, at.toDate().toISOString());
+    assert.equal(byEmail["bad@x.com"].syncStatus, "auth_error");
+    assert.equal(byEmail["bad@x.com"].paused, true);
+    assert.equal(byEmail["bad@x.com"].lastErrorMessage, "Invalid credentials");
+    assert.equal(byEmail["new@x.com"].syncStatus, "pending");
+    assert.equal(byEmail["new@x.com"].paused, false);
+});
+
+test("emails: updating the app password is owner-only and checked by IMAP login", async () => {
+    const owner = await register("pwowner");
+    const other = await register("pwother");
+    // Port 1 on localhost refuses connections at once, standing in for a wrong password.
+    const doc = await db.collection("householdotp_emails").add({ user_id: owner, email: "u@x.com", password: "old", imap_host: "127.0.0.1", imap_port: 1, lastSyncStatus: "auth_error", consecutiveFailures: 5 });
+    assert.equal((await call(`/api/emails/${doc.id}`, { as: other, method: "PUT", body: { password: "new" } })).status, 404);
+    assert.equal((await call(`/api/emails/${doc.id}`, { as: owner, method: "PUT", body: { password: " " } })).status, 400);
+    const failed = await call(`/api/emails/${doc.id}`, { as: owner, method: "PUT", body: { password: "new" } });
+    assert.equal(failed.status, 400);
+    assert.match(failed.json.error, /Gagal login ke server email/);
+    const stored = (await doc.get()).data();
+    assert.equal(stored.password, "old", "nothing saved when the login check fails");
+    assert.equal(stored.consecutiveFailures, 5);
+});

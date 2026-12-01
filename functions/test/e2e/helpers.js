@@ -10,8 +10,9 @@ async function clearFirestore() {
 }
 
 // Replaces imapflow with a fake server. `mailboxes` maps an account address to its
-// unread messages ({ uid, from, subject, body }). Like the real client, the fake
-// refuses other commands while a fetch is streaming.
+// unread messages ({ uid, from, subject, body }), or to { loginError: "text" } to
+// reject the login like imapflow does. Like the real client, the fake refuses other
+// commands while a fetch is streaming.
 function installFakeImap(mailboxes) {
     const calls = { logins: [], flagged: [] };
     class FakeImap {
@@ -21,12 +22,18 @@ function installFakeImap(mailboxes) {
             this.fetching = false;
         }
         on() {}
-        async connect() {}
+        async connect() {
+            const box = mailboxes[this.user];
+            if (box && box.loginError) {
+                throw Object.assign(new Error("Command failed"), { authenticationFailed: true, responseText: box.loginError });
+            }
+            if (box && box.connectError) throw new Error(box.connectError);
+        }
         async getMailboxLock() { return { release() {} }; }
         async *fetch(query, options) {
             if (!options.uid) throw new Error("fetch without uid");
             this.fetching = true;
-            for (const m of mailboxes[this.user] || []) {
+            for (const m of Array.isArray(mailboxes[this.user]) ? mailboxes[this.user] : []) {
                 const source = Buffer.from(`From: ${m.from}\r\nSubject: ${m.subject}\r\nContent-Type: text/plain\r\n\r\n${m.body}\r\n`);
                 const [name, address] = m.from.includes("<") ? m.from.split(/\s*<|>/) : ["", m.from];
                 yield { uid: m.uid, envelope: { from: [{ address, name }] }, source };

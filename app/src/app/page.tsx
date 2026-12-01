@@ -4,10 +4,14 @@ import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiMail, FiClock, FiLogOut, FiUser, FiCopy, FiCheck } from "react-icons/fi";
+import { FiMail, FiClock, FiLogOut, FiUser, FiCopy, FiCheck, FiAlertTriangle } from "react-icons/fi";
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import { Button } from "@heroui/react";
+import { needsAttention } from "@/components";
+import type { EmailHealth } from "@/lib/emailHealth";
+
+type EmailSummary = EmailHealth & { id: string; email: string };
 
 type OtpData = {
   id: string;
@@ -22,6 +26,7 @@ const CATEGORIES = ["Semua", "Household", "Login", "Verifikasi", "Ubah Email"];
 
 export default function Home() {
   const [otps, setOtps] = useState<OtpData[]>([]);
+  const [troubledEmails, setTroubledEmails] = useState<EmailSummary[]>([]);
   const [selectedTab, setSelectedTab] = useState("Semua");
   // Tab whose OTPs are currently shown; differs from the active tab while loading.
   const [loadedTab, setLoadedTab] = useState<string | null>(null);
@@ -69,6 +74,23 @@ export default function Home() {
     };
   }, [activeTab, userId]);
 
+  // Inbox health for the warning banner; the Cloud Function updates it once a minute.
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/emails");
+        if (!res.ok) return;
+        const { data } = await res.json();
+        if (!cancelled) setTroubledEmails((data as EmailSummary[]).filter(needsAttention));
+      } catch { /* the banner is optional */ }
+    };
+    load();
+    const interval = setInterval(load, 60000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [userId]);
+
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white p-4 md:p-8 flex flex-col items-center selection:bg-red-500/30">
       <div className="w-full max-w-[1400px]">
@@ -100,6 +122,25 @@ export default function Home() {
             Pusat manajemen kode akses dan link verifikasi yang tersinkronisasi secara real-time.
           </p>
         </motion.div>
+
+        {troubledEmails.length > 0 && (
+          <div role="alert" className="mb-8 mx-auto max-w-2xl flex items-start gap-3 bg-red-500/10 border border-red-500/30 text-red-200 rounded-2xl p-4 text-sm">
+            <FiAlertTriangle className="text-red-500 text-lg shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-red-300">
+                {troubledEmails.length === 1 ? "1 email bermasalah" : `${troubledEmails.length} email bermasalah`}: OTP dari email ini tidak tertangkap.
+              </p>
+              <ul className="mt-1 text-red-200/80">
+                {troubledEmails.map(e => (
+                  <li key={e.id}>
+                    <span className="font-mono">{e.email}</span>: {e.syncStatus === "auth_error" ? "login gagal, perbarui App Password" : "gagal terhubung ke server email"}
+                  </li>
+                ))}
+              </ul>
+              <Link href="/profile" className="inline-block mt-2 font-semibold text-red-400 hover:text-red-300 underline">Buka Profil</Link>
+            </div>
+          </div>
+        )}
 
         {/* Navigation Tabs */}
         <div className="flex justify-center mb-10 w-full px-2">

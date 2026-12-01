@@ -9,6 +9,8 @@ import { db, clearFirestore, register, BASE, Timestamp } from "./helpers.mjs";
 const speakeasy = createRequire(import.meta.url)("speakeasy");
 let browser, page, userId;
 const pageErrors = [];
+// Failed requests a test triggers on purpose (URL substrings).
+const expectedFailures = ["/api/auth/callback/credentials"];
 
 before(async () => {
     await clearFirestore();
@@ -21,6 +23,11 @@ before(async () => {
     });
     await otp("Household", "1234", 60e3);
     await otp("Login", "9876", 120e3);
+    // A second inbox whose login keeps failing; 127.0.0.1:1 refuses connections at once.
+    await db.collection("householdotp_emails").add({
+        user_id: userId, email: "broken@x.com", password: "x", imap_host: "127.0.0.1", imap_port: 1,
+        lastSyncStatus: "auth_error", lastSyncAt: Timestamp.fromMillis(now - 60e3), consecutiveFailures: 5, lastErrorMessage: "Invalid credentials",
+    });
 
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
     page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -30,7 +37,7 @@ before(async () => {
     // when a code is needed (2FA_REQUIRED), which the login page handles.
     page.on("console", m => { if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) pageErrors.push(m.text()); });
     page.on("response", r => {
-        if (r.status() >= 400 && !r.url().includes("/api/auth/callback/credentials")) pageErrors.push(`${r.status()} ${r.url()}`);
+        if (r.status() >= 400 && !expectedFailures.some(p => r.url().includes(p))) pageErrors.push(`${r.status()} ${r.url()}`);
     });
 });
 
@@ -49,6 +56,15 @@ test("login through the form lands on the dashboard with OTPs", async () => {
     assert.ok(text.includes("1234") && text.includes("9876"));
 });
 
+test("dashboard warns about an inbox whose login fails", async () => {
+    const alert = page.getByRole("alert").filter({ hasText: "email bermasalah" });
+    await alert.waitFor();
+    const text = await alert.textContent();
+    assert.match(text, /broken@x\.com/);
+    assert.match(text, /perbarui App Password/);
+    assert.doesNotMatch(text, /home@x\.com/);
+});
+
 test("a category tab shows only its OTPs", async () => {
     await page.getByRole("button", { name: "Login", exact: true }).click();
     await page.waitForFunction(() => document.body.innerText.includes("9876") && !document.body.innerText.includes("1234"));
@@ -58,6 +74,20 @@ test("profile shows the username and bound email", async () => {
     await page.goto(BASE + "/profile");
     await page.waitForSelector("text=home@x.com");
     assert.equal(await page.inputValue('input[value="uiuser"]'), "uiuser");
+});
+
+test("profile: shows sync status and offers to update a failing app password", async () => {
+    await page.waitForSelector("text=Dijeda: login gagal berulang kali");
+    await page.getByRole("button", { name: "Perbarui App Password" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor();
+    await dialog.getByLabel("Sandi aplikasi baru").fill("new-app-password");
+    expectedFailures.push("/api/emails/");
+    await dialog.getByRole("button", { name: "Simpan" }).click();
+    await dialog.getByText("Gagal login ke server email").waitFor();
+    await dialog.getByRole("button", { name: "Batal" }).click();
+    await dialog.waitFor({ state: "detached" });
+    expectedFailures.pop();
 });
 
 test("profile: unticking a category and saving stores the preference", async () => {
@@ -74,16 +104,18 @@ test("profile: unticking a category and saving stores the preference", async () 
 });
 
 test("profile: deleting an email asks for confirmation", async () => {
-    await page.getByRole("button", { name: "Hapus email" }).click();
+    const homeRow = page.locator("li", { hasText: "home@x.com" });
+    await homeRow.getByRole("button", { name: "Hapus email" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
     await dialog.getByRole("button", { name: "Batal" }).click();
     await dialog.waitFor({ state: "detached" });
     assert.ok(await page.isVisible("text=home@x.com"), "cancel keeps the email");
-    await page.getByRole("button", { name: "Hapus email" }).click();
+    await homeRow.getByRole("button", { name: "Hapus email" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Ya, Hapus" }).click();
     await page.waitForSelector("text=home@x.com", { state: "detached" });
-    assert.equal((await db.collection("householdotp_emails").where("user_id", "==", userId).get()).size, 0);
+    const left = (await db.collection("householdotp_emails").where("user_id", "==", userId).get()).docs.map(d => d.data().email);
+    assert.deepEqual(left, ["broken@x.com"]);
 });
 
 test("2FA: enable through the modal, then log in with a code", async () => {

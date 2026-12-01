@@ -83,6 +83,12 @@ node scripts/migrate-legacy-data.js --apply                   # jalankan perubah
 node scripts/migrate-legacy-data.js --apply --delete-legacy   # hapus email_accounts setelah dicek
 ```
 
+#### Status Sinkronisasi Inbox
+Setiap kali Cloud Function mengecek sebuah inbox, hasilnya disimpan di dokumen `householdotp_emails`: `lastSyncAt`, `lastSyncStatus` (`ok` / `auth_error` / `connection_error`), `lastErrorMessage` (tanpa password) dan `consecutiveFailures`.
+- Profil menampilkan status tiap email. Jika login gagal, ada tombol **Perbarui App Password**. Sandi baru dicek dengan login IMAP dulu sebelum disimpan.
+- Dashboard menampilkan peringatan untuk email yang login-nya gagal atau gagal terhubung 3x berturut-turut.
+- Setelah 5x login gagal berturut-turut, inbox **dijeda**: hanya dicoba 1x per jam, supaya akun tidak diblokir provider email. Memperbarui App Password langsung membuka jeda.
+
 #### Batas Percobaan (Rate Limit)
 | Aksi | Batas | Dihitung per |
 |---|---|---|
