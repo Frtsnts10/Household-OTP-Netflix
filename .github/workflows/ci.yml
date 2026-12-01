@@ -28,8 +28,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      # --legacy-peer-deps until the Tailwind 4 upgrade resolves HeroUI's peer range.
-      - run: npm ci --legacy-peer-deps
+      - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

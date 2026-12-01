@@ -95,7 +95,7 @@ export default function Home() {
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center mb-10"
         >
-          <h1 className="text-3xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-red-700 mb-3 tracking-tight text-center">
+          <h1 className="text-3xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-linear-to-r from-red-500 to-red-700 mb-3 tracking-tight text-center">
             Netflix OTP Center
           </h1>
           <p className="text-neutral-400 text-center max-w-md">
@@ -113,7 +113,7 @@ export default function Home() {
                 onPress={() => setSelectedTab(cat)}
                 className={`h-10 md:h-12 font-semibold tracking-wide transition-all duration-300 ${
                   activeTab === cat
-                    ? "bg-gradient-to-r from-red-600 to-red-700 shadow-red-500/20 text-white shadow-lg"
+                    ? "bg-linear-to-r from-red-600 to-red-700 shadow-red-500/20 text-white shadow-lg"
                     : "bg-transparent text-neutral-400 hover:text-white hover:bg-white/5"
                 }`}
               >
@@ -185,9 +185,9 @@ export default function Home() {
                       </div>
                       <div className="flex flex-col items-end gap-1.5 text-neutral-500 text-xs font-medium">
                         {isExpired ? (
-                          <span className="text-neutral-500 font-bold text-[10px] uppercase border border-neutral-700 px-1.5 py-0.5 rounded">Kedaluwarsa</span>
+                          <span className="text-neutral-500 font-bold text-[10px] uppercase border border-neutral-700 px-1.5 py-0.5 rounded-sm">Kedaluwarsa</span>
                         ) : (
-                          <span className="text-green-500/80 font-bold text-[10px] uppercase border border-green-500/30 px-1.5 py-0.5 rounded bg-green-500/10">Aktif</span>
+                          <span className="text-green-500/80 font-bold text-[10px] uppercase border border-green-500/30 px-1.5 py-0.5 rounded-sm bg-green-500/10">Aktif</span>
                         )}
                         <div className="flex items-center text-[11px]">
                           <FiClock className="mr-1.5 opacity-70" />
@@ -209,7 +209,7 @@ export default function Home() {
                         </a>
                       ) : (
                         <>
-                          <span className={`font-mono font-bold bg-clip-text text-transparent bg-gradient-to-br from-white to-neutral-400 text-center transition-all ${copiedId === otp.id ? 'scale-95 opacity-80' : ''} ${otp.otp_code.length > 8 ? 'text-lg md:text-xl tracking-wide break-all' : 'text-3xl tracking-[0.2em]'}`}>
+                          <span className={`font-mono font-bold bg-clip-text text-transparent bg-linear-to-br from-white to-neutral-400 text-center transition-all ${copiedId === otp.id ? 'scale-95 opacity-80' : ''} ${otp.otp_code.length > 8 ? 'text-lg md:text-xl tracking-wide break-all' : 'text-3xl tracking-[0.2em]'}`}>
                             {otp.otp_code}
                           </span>
                           <Button

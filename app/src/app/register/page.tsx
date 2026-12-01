@@ -79,7 +79,7 @@ export default function RegisterPage() {
         className="w-full max-w-md"
       >
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-red-700 mb-2">
+          <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-linear-to-r from-red-500 to-red-700 mb-2">
             Pendaftaran Akun
           </h1>
           <p className="text-neutral-400">Buat akun untuk mengelola email Anda sendiri</p>
@@ -96,7 +96,7 @@ export default function RegisterPage() {
                 label="Nama Lengkap"
                 placeholder="Masukkan nama lengkap Anda"
                 labelPlacement="outside"
-                startContent={<FiUser className="text-neutral-500 flex-shrink-0" />}
+                startContent={<FiUser className="text-neutral-500 shrink-0" />}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 classNames={{
@@ -112,7 +112,7 @@ export default function RegisterPage() {
                 label="Email"
                 placeholder="Masukkan alamat email Anda"
                 labelPlacement="outside"
-                startContent={<FiMail className="text-neutral-500 flex-shrink-0" />}
+                startContent={<FiMail className="text-neutral-500 shrink-0" />}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 classNames={{
@@ -128,7 +128,7 @@ export default function RegisterPage() {
                 label="Username Baru"
                 placeholder="Buat username tanpa spasi"
                 labelPlacement="outside"
-                startContent={<FiUser className="text-neutral-500 flex-shrink-0" />}
+                startContent={<FiUser className="text-neutral-500 shrink-0" />}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 classNames={{
@@ -144,9 +144,9 @@ export default function RegisterPage() {
                 label="Password Baru"
                 placeholder="Buat password (min. 6 karakter)"
                 labelPlacement="outside"
-                startContent={<FiLock className="text-neutral-500 flex-shrink-0" />}
+                startContent={<FiLock className="text-neutral-500 shrink-0" />}
                 endContent={
-                  <button className="focus:outline-none" type="button" onClick={toggleVisibility} aria-label="toggle password visibility">
+                  <button className="focus:outline-hidden" type="button" onClick={toggleVisibility} aria-label="toggle password visibility">
                     {isVisible ? (
                       <FiEyeOff className="text-2xl text-default-400 pointer-events-none" />
                     ) : (
@@ -169,9 +169,9 @@ export default function RegisterPage() {
                 label="Konfirmasi Password"
                 placeholder="Ulangi password Anda"
                 labelPlacement="outside"
-                startContent={<FiLock className="text-neutral-500 flex-shrink-0" />}
+                startContent={<FiLock className="text-neutral-500 shrink-0" />}
                 endContent={
-                  <button className="focus:outline-none" type="button" onClick={toggleConfirmVisibility} aria-label="toggle password visibility">
+                  <button className="focus:outline-hidden" type="button" onClick={toggleConfirmVisibility} aria-label="toggle password visibility">
                     {isConfirmVisible ? (
                       <FiEyeOff className="text-2xl text-default-400 pointer-events-none" />
                     ) : (

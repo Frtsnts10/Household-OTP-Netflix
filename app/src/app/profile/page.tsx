@@ -260,7 +260,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
           </Link>
           
           <div className="text-center">
-            <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-red-700 mb-2">
+            <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-linear-to-r from-red-500 to-red-700 mb-2">
               Pengaturan Sistem
             </h1>
             <p className="text-neutral-400">Kelola kredensial login dan email Netflix Anda</p>
@@ -278,7 +278,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
                 label="Username Baru"
                 placeholder="Masukkan username"
                 labelPlacement="outside"
-                startContent={<FiUser className="text-neutral-500 flex-shrink-0" />}
+                startContent={<FiUser className="text-neutral-500 shrink-0" />}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 classNames={{
@@ -293,7 +293,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
                 label="Password Baru"
                 placeholder="Kosongkan jika tak diubah"
                 labelPlacement="outside"
-                startContent={<FiLock className="text-neutral-500 flex-shrink-0" />}
+                startContent={<FiLock className="text-neutral-500 shrink-0" />}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 classNames={{
