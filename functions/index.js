@@ -7,6 +7,7 @@ const simpleParser = require("mailparser").simpleParser;
 const imapCrypto = require("./imapCrypto");
 const { findParser } = require("./parsers");
 const health = require("./health");
+const { notifyNewOtp } = require("./notify");
 
 // Same key as the app's IMAP_ENCRYPTION_KEY. Set with: firebase functions:secrets:set IMAP_ENCRYPTION_KEY
 const imapEncryptionKey = defineSecret("IMAP_ENCRYPTION_KEY");
@@ -153,6 +154,7 @@ const checkEmailAccount = async (email, password, imap_host, imap_port) => {
                             expiresAt: admin.firestore.Timestamp.fromMillis(Date.now() + OTP_TTL_MS)
                         });
                         console.log(`[IMAP - ${email}] Saved OTP: ${category} - ${otpCode}`);
+                        await notifyNewOtp(db, imapEncryptionKey.value(), { category, code: otpCode, receiverEmail: email });
                     } else {
                         console.log(`[IMAP - ${email}] Skipping duplicate OTP/Link`);
                     }

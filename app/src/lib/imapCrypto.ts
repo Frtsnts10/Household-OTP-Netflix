@@ -1,4 +1,4 @@
-import { createCipheriv, randomBytes } from "crypto";
+import { createCipheriv, createDecipheriv, randomBytes } from "crypto";
 
 // Stored IMAP passwords look like "enc:v1:<iv>:<tag>:<ciphertext>" (base64 parts, AES-256-GCM).
 // functions/imapCrypto.js reads the same format; keep the two in sync.
@@ -18,4 +18,12 @@ export function encryptImapPassword(plain: string): string {
     const cipher = createCipheriv("aes-256-gcm", getKey(), iv);
     const ciphertext = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
     return PREFIX + [iv, cipher.getAuthTag(), ciphertext].map(b => b.toString("base64")).join(":");
+}
+
+export function decryptImapPassword(stored: string): string {
+    if (!stored.startsWith(PREFIX)) throw new Error("Value is not encrypted");
+    const [iv, tag, ciphertext] = stored.slice(PREFIX.length).split(":").map(part => Buffer.from(part, "base64"));
+    const decipher = createDecipheriv("aes-256-gcm", getKey(), iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
 }
