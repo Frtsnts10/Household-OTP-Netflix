@@ -36,3 +36,12 @@ test("errorMessage handles non-Error values", () => {
     assert.equal(errorMessage(new Error("boom")), "boom");
     assert.equal(errorMessage("text"), "text");
 });
+
+test("app decrypts what it encrypts, and what the Cloud Function encrypts", async () => {
+    const { decryptImapPassword } = await import("../../src/lib/imapCrypto.ts");
+    const key = randomBytes(32).toString("base64");
+    process.env.IMAP_ENCRYPTION_KEY = key;
+    assert.equal(decryptImapPassword(encryptImapPassword("123:TOKEN")), "123:TOKEN");
+    assert.equal(decryptImapPassword(functionsCrypto.encrypt("from-function", key)), "from-function");
+    assert.throws(() => decryptImapPassword("plain"), /not encrypted/);
+});

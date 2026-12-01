@@ -138,3 +138,52 @@ test("syncNow checks only the requesting user's inboxes and marks the request do
     await fn.syncNow.run(writeEvent("u1", { requestedAt }, undefined));
     assert.equal(calls.logins.length, 1);
 });
+
+test("sends new OTPs to Telegram for users who enabled that category", { skip }, async () => {
+    const http = require("node:http");
+    const received = [];
+    const server = http.createServer((req, res) => {
+        let body = "";
+        req.on("data", c => { body += c; });
+        req.on("end", () => {
+            received.push({ path: req.url, body: JSON.parse(body) });
+            res.setHeader("content-type", "application/json");
+            res.end(JSON.stringify({ ok: true, result: {} }));
+        });
+    });
+    await new Promise(r => server.listen(0, "127.0.0.1", r));
+    process.env.TELEGRAM_API_BASE = `http://127.0.0.1:${server.address().port}`;
+    try {
+        const users = db.collection("householdotp_users");
+        await users.doc("wantsLogin").set({ username: "a", telegram: { botToken: imapCrypto.encrypt("123:TOKEN", KEY), chatId: "555", categories: ["Login"] } });
+        await users.doc("wantsHousehold").set({ username: "b", telegram: { botToken: imapCrypto.encrypt("999:OTHER", KEY), chatId: "777", categories: ["Household"] } });
+        await users.doc("noTelegram").set({ username: "c" });
+        for (const id of ["wantsLogin", "wantsHousehold", "noTelegram"]) {
+            await db.collection("householdotp_emails").add({ user_id: id, email: "home@x.com", password: imapCrypto.encrypt("pw", KEY) });
+        }
+        await fn.checkEmails.run({});
+        // home@x.com receives a Login code (see `mailboxes`): only wantsLogin is notified.
+        assert.equal(received.length, 1);
+        assert.equal(received[0].path, "/bot123:TOKEN/sendMessage", "token decrypted into the URL");
+        assert.equal(received[0].body.chat_id, "555");
+        assert.match(received[0].body.text, /Kode: 4321/);
+
+        await fn.checkEmails.run({});
+        assert.equal(received.length, 1, "a duplicate OTP is not sent again");
+    } finally {
+        delete process.env.TELEGRAM_API_BASE;
+        server.close();
+    }
+});
+
+test("a Telegram failure does not stop the OTP being saved", { skip }, async () => {
+    process.env.TELEGRAM_API_BASE = "http://127.0.0.1:1";
+    try {
+        await db.collection("householdotp_users").doc("broken").set({ telegram: { botToken: imapCrypto.encrypt("1:X", KEY), chatId: "1", categories: ["Login"] } });
+        await db.collection("householdotp_emails").add({ user_id: "broken", email: "home@x.com", password: imapCrypto.encrypt("pw", KEY) });
+        await fn.checkEmails.run({});
+        assert.equal((await db.collection("netflix_otps").get()).size, 1);
+    } finally {
+        delete process.env.TELEGRAM_API_BASE;
+    }
+});

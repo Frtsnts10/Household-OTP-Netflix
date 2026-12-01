@@ -18,6 +18,8 @@ const env = {
     NEXTAUTH_URL: `http://localhost:${port}`,
     IMAP_ENCRYPTION_KEY: process.env.IMAP_ENCRYPTION_KEY || randomBytes(32).toString("base64"),
     E2E_BASE_URL: `http://localhost:${port}`,
+    // tests/e2e/telegram.test.mjs runs a fake Telegram API here.
+    TELEGRAM_API_BASE: "http://127.0.0.1:3199",
 };
 
 // Own process group, so stopping it also stops next-server; a leftover server would

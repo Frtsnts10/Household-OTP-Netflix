@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { Modal, Button, Checkbox, Label } from "@heroui/react";
-import { EmailStatus, FormField, HouseholdCard, type HouseholdInfo } from "@/components";
+import { EmailStatus, FormField, HouseholdCard, TelegramCard, type HouseholdInfo } from "@/components";
 import type { EmailHealth } from "@/lib/emailHealth";
 
 const ALL_CATEGORIES = ["Semua", "Household", "Login", "Verifikasi", "Ubah Email", "Reset Password"];
@@ -464,6 +464,8 @@ function ProfileForm({ user }: { user: Session["user"] }) {
         </div>
 
         {household && <HouseholdCard key={household.categories.join()} household={household} onChange={reloadHousehold} />}
+
+        {household && !isMember && <TelegramCard />}
 
         {/* Card Preferensi Tampilan */}
         <div className="bg-neutral-900/60 border border-white/10 backdrop-blur-xl shadow-lg rounded-2xl p-6">

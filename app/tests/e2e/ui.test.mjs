@@ -71,6 +71,34 @@ test("Cek Sekarang requests a check and shows OTPs it finds", async () => {
     await page.getByRole("button", { name: /Cek lagi dalam \d+ dtk/ }).waitFor();
 });
 
+test("polling fetches only newer OTPs and pauses while the tab is hidden", async () => {
+    const urls = [];
+    const record = r => { if (r.url().includes("/api/otps")) urls.push(r.url()); };
+    page.on("request", record);
+    await db.collection("netflix_otps").add({
+        receiver_email: "home@x.com", category: "Household", otp_code: "6363", is_read: false,
+        received_at: Timestamp.now(), expiresAt: Timestamp.fromMillis(Date.now() + 3600e3),
+    });
+    await page.waitForSelector("text=6363", { timeout: 15000 });
+    assert.ok(urls.some(u => u.includes("since=")), "incremental request used");
+    assert.ok(await page.isVisible("text=1234"), "earlier OTPs kept after merging");
+
+    await page.evaluate(() => {
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+        document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const before = urls.length;
+    await page.waitForTimeout(11000);
+    assert.equal(urls.length, before, "no polling while hidden");
+    await page.evaluate(() => {
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+        document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await page.waitForTimeout(500);
+    assert.ok(urls.length > before, "fetched again once visible");
+    page.off("request", record);
+});
+
 test("dashboard warns about an inbox whose login fails", async () => {
     const alert = page.getByRole("alert").filter({ hasText: "email bermasalah" });
     await alert.waitFor();

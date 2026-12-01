@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "netflix_otps",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "receiver_email", "order": "ASCENDING" },
+        { "fieldPath": "received_at", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

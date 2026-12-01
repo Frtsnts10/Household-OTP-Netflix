@@ -57,19 +57,28 @@ export default function Home() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  // Polls every 10 s. Between full loads (at start and every 6th tick, which also pick
+  // up OTPs marked read or expired) it asks only for OTPs newer than the latest one.
+  // Nothing is fetched while the browser tab is hidden; showing it fetches at once.
   useEffect(() => {
     if (!userId) return;
     // Ignores responses that arrive after the tab changed.
     let cancelled = false;
-    const fetchOtps = async () => {
+    let latest: string | null = null;
+    let tick = 0;
+    const base = activeTab === "Semua" ? `/api/otps?` : `/api/otps?category=${encodeURIComponent(activeTab)}&`;
+    const fetchOtps = async (full: boolean) => {
       try {
-        const url = activeTab === "Semua"
-          ? `/api/otps`
-          : `/api/otps?category=${encodeURIComponent(activeTab)}`;
+        const url = full || !latest ? base : `${base}since=${encodeURIComponent(latest)}`;
         const res = await fetch(url);
         const data = await res.json();
-        if (!cancelled && data && data.data) {
-          setOtps(data.data);
+        if (cancelled || !data || !data.data) return;
+        const incoming: OtpData[] = data.data;
+        if (incoming[0]?.received_at && (!latest || incoming[0].received_at > latest)) latest = incoming[0].received_at;
+        if (full || url === base) {
+          setOtps(incoming);
+        } else if (incoming.length > 0) {
+          setOtps(current => [...incoming, ...current.filter(o => !incoming.some(n => n.id === o.id))]);
         }
       } catch (error) {
         console.error("Error fetching OTPs:", error);
@@ -77,11 +86,18 @@ export default function Home() {
         if (!cancelled) setLoadedTab(activeTab);
       }
     };
-    fetchOtps();
-    const interval = setInterval(fetchOtps, 10000);
+    fetchOtps(true);
+    const interval = setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      tick += 1;
+      fetchOtps(tick % 6 === 0);
+    }, 10000);
+    const onVisible = () => { if (document.visibilityState === "visible") fetchOtps(true); };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [activeTab, userId, otpRefresh]);
 

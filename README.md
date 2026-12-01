@@ -61,7 +61,7 @@ Untuk menjalankan Cron Job penarik OTP, Anda harus men-*deploy* foldernya ke Clo
 firebase login
 firebase use --add # (pilih proyek Anda)
 firebase functions:secrets:set IMAP_ENCRYPTION_KEY # isi dengan nilai yang sama seperti di app/.env
-firebase deploy --only functions,firestore:rules
+firebase deploy --only functions,firestore:rules,firestore:indexes
 ```
 `firestore:rules` mengunci database dari akses langsung browser; semua akses lewat server.
 
@@ -91,6 +91,16 @@ Setiap kali Cloud Function mengecek sebuah inbox, hasilnya disimpan di dokumen `
 
 #### Cek Sekarang (Sinkronisasi Manual)
 Tombol **Cek Sekarang** di dashboard menulis `householdotp_sync_requests/{userId}`. Cloud Function `syncNow` (trigger Firestore) langsung mengecek inbox user itu, tanpa menunggu jadwal tiap menit, lalu menandai permintaan `done`. Anggota rumah tangga memicu pengecekan inbox pemilik. Batasnya 1x per menit per pemilik inbox. `syncNow` ikut ter-deploy dengan `firebase deploy --only functions`.
+
+#### Notifikasi Telegram
+Di **Profil → Notifikasi Telegram**, pemilik inbox bisa mengisi token bot (dari `@BotFather`), Chat ID (chat pribadi atau grup keluarga) dan kategori yang dikirim. Saat disimpan, satu pesan uji dikirim. Kalau gagal, pengaturan tidak disimpan. Token dienkripsi dengan `IMAP_ENCRYPTION_KEY` dan tidak pernah dikirim balik ke browser. Cloud Function mengirim setiap OTP baru ke semua user yang mengaktifkan kategorinya. Gagal kirim hanya dicatat di log dan tidak menghalangi penyimpanan OTP.
+
+#### Polling Dashboard
+Dashboard mengecek OTP tiap 10 detik, tapi hanya meminta OTP yang lebih baru dari yang terakhir (`/api/otps?since=`), dan memuat ulang penuh tiap menit. Saat tab browser tidak aktif, polling berhenti. Query `since` butuh index komposit di `firestore.indexes.json`:
+```bash
+firebase deploy --only firestore:indexes
+```
+Sebelum index ter-deploy, API otomatis kembali membaca semua OTP (tetap berfungsi, hanya lebih boros).
 
 #### Anggota Rumah Tangga
 Pemilik akun bisa mengundang anggota keluarga dari halaman **Profil → Rumah Tangga**:
