@@ -109,3 +109,32 @@ test("connection errors never pause an inbox", { skip }, async () => {
     await fn.checkEmails.run({});
     assert.equal(calls.logins.length, 1);
 });
+
+// A Firestore-trigger event as the emulator would deliver it to syncNow.
+const writeEvent = (userId, before, after) => ({
+    params: { userId },
+    data: { before: { data: () => before }, after: { data: () => after } },
+});
+
+test("syncNow checks only the requesting user's inboxes and marks the request done", { skip }, async () => {
+    const { Timestamp } = require("firebase-admin/firestore");
+    await db.collection("householdotp_emails").add({ user_id: "u1", email: "home@x.com", password: imapCrypto.encrypt("pw", KEY) });
+    await db.collection("householdotp_emails").add({ user_id: "u2", email: "legacy-plain@x.com", password: imapCrypto.encrypt("pw", KEY) });
+    const requestedAt = Timestamp.now();
+    const request = db.collection("householdotp_sync_requests").doc("u1");
+    await request.set({ requestedAt, status: "pending" });
+
+    await fn.syncNow.run(writeEvent("u1", undefined, { requestedAt, status: "pending" }));
+    assert.deepEqual(calls.logins.map(l => l.user), ["home@x.com"]);
+    assert.equal((await db.collection("netflix_otps").where("receiver_email", "==", "home@x.com").get()).size, 1);
+    const done = (await request.get()).data();
+    assert.equal(done.status, "done");
+    assert.ok(done.finishedAt);
+
+    // The status update re-triggers the function with the same requestedAt: no new sync.
+    await fn.syncNow.run(writeEvent("u1", { requestedAt, status: "pending" }, { requestedAt, status: "done" }));
+    assert.equal(calls.logins.length, 1);
+    // A deleted request does nothing either.
+    await fn.syncNow.run(writeEvent("u1", { requestedAt }, undefined));
+    assert.equal(calls.logins.length, 1);
+});

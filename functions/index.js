@@ -1,4 +1,5 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const { ImapFlow } = require("imapflow");
@@ -18,58 +19,79 @@ const OTP_TTL_MS = 24 * 60 * 60 * 1000;
 
 exports.checkEmails = onSchedule({ schedule: "* * * * *", secrets: [imapEncryptionKey] }, async (event) => {
     console.log('[Cron] Checking all email accounts...');
-    
     try {
         // Legacy "email_accounts" documents are moved here by scripts/migrate-legacy-data.js.
         const snapshot = await db.collection("householdotp_emails").get();
-
-        const key = imapEncryptionKey.value();
-
-        // The same address can be bound by several users; check each inbox once.
-        const accountsByEmail = new Map();
-        for (const doc of snapshot.docs) {
-            const account = doc.data();
-            if (!account.email || !account.password) continue;
-
-            let password;
-            try {
-                if (imapCrypto.isEncrypted(account.password)) {
-                    password = imapCrypto.decrypt(account.password, key);
-                } else {
-                    // Saved before encryption was added: encrypt it in place.
-                    password = account.password;
-                    await doc.ref.update({ password: imapCrypto.encrypt(password, key) });
-                }
-            } catch (err) {
-                console.error(`[Cron] Cannot use stored password for ${account.email}:`, err.message);
-                continue;
-            }
-
-            // Every document for the address gets the sync status, so each user sees it.
-            const existing = accountsByEmail.get(account.email);
-            if (existing) existing.refs.push(doc.ref);
-            else accountsByEmail.set(account.email, { ...account, password, refs: [doc.ref] });
-        }
-        const accounts = [...accountsByEmail.values()];
-        if (accounts.length === 0) {
-            console.log('[Cron] No email accounts registered.');
-            return;
-        }
-
-        // Process all accounts concurrently
-        await Promise.allSettled(accounts.map(async account => {
-            if (health.shouldSkip(account)) {
-                console.log(`[Cron] Paused after repeated login failures: ${account.email}`);
-                return;
-            }
-            const result = await checkEmailAccount(account.email, account.password, account.imap_host, account.imap_port);
-            const update = health.healthUpdate(result);
-            await Promise.all(account.refs.map(ref => ref.update(update)));
-        }));
+        await syncInboxes(snapshot.docs, imapEncryptionKey.value());
     } catch (err) {
         console.error('[Cron] Error fetching email accounts:', err.message);
     }
 });
+
+// "Cek Sekarang": the app writes householdotp_sync_requests/{userId} with a new
+// requestedAt; that user's inboxes are checked at once instead of at the next minute.
+exports.syncNow = onDocumentWritten({ document: "householdotp_sync_requests/{userId}", secrets: [imapEncryptionKey] }, async (event) => {
+    const before = event.data && event.data.before && event.data.before.data();
+    const after = event.data && event.data.after && event.data.after.data();
+    // Only a new request starts a sync; this function's own status update also triggers it.
+    if (!after || (before && before.requestedAt && before.requestedAt.isEqual(after.requestedAt))) return;
+
+    const userId = event.params.userId;
+    const ref = db.collection("householdotp_sync_requests").doc(userId);
+    try {
+        const snapshot = await db.collection("householdotp_emails").where("user_id", "==", userId).get();
+        await syncInboxes(snapshot.docs, imapEncryptionKey.value());
+        await ref.update({ status: "done", finishedAt: admin.firestore.FieldValue.serverTimestamp() });
+    } catch (err) {
+        console.error(`[SyncNow] Failed for user ${userId}:`, err.message);
+        await ref.update({ status: "error", finishedAt: admin.firestore.FieldValue.serverTimestamp() });
+    }
+});
+
+// Checks the inboxes of the given householdotp_emails documents once each.
+async function syncInboxes(docs, key) {
+    // The same address can be bound by several users; check each inbox once.
+    const accountsByEmail = new Map();
+    for (const doc of docs) {
+        const account = doc.data();
+        if (!account.email || !account.password) continue;
+
+        let password;
+        try {
+            if (imapCrypto.isEncrypted(account.password)) {
+                password = imapCrypto.decrypt(account.password, key);
+            } else {
+                // Saved before encryption was added: encrypt it in place.
+                password = account.password;
+                await doc.ref.update({ password: imapCrypto.encrypt(password, key) });
+            }
+        } catch (err) {
+            console.error(`[Sync] Cannot use stored password for ${account.email}:`, err.message);
+            continue;
+        }
+
+        // Every document for the address gets the sync status, so each user sees it.
+        const existing = accountsByEmail.get(account.email);
+        if (existing) existing.refs.push(doc.ref);
+        else accountsByEmail.set(account.email, { ...account, password, refs: [doc.ref] });
+    }
+    const accounts = [...accountsByEmail.values()];
+    if (accounts.length === 0) {
+        console.log('[Sync] No email accounts to check.');
+        return;
+    }
+
+    // Process all accounts concurrently
+    await Promise.allSettled(accounts.map(async account => {
+        if (health.shouldSkip(account)) {
+            console.log(`[Sync] Paused after repeated login failures: ${account.email}`);
+            return;
+        }
+        const result = await checkEmailAccount(account.email, account.password, account.imap_host, account.imap_port);
+        const update = health.healthUpdate(result);
+        await Promise.all(account.refs.map(ref => ref.update(update)));
+    }));
+}
 
 const checkEmailAccount = async (email, password, imap_host, imap_port) => {
     const client = new ImapFlow({

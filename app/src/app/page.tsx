@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiMail, FiClock, FiLogOut, FiUser, FiCopy, FiCheck, FiAlertTriangle } from "react-icons/fi";
+import { FiMail, FiClock, FiLogOut, FiUser, FiCopy, FiCheck, FiAlertTriangle, FiRefreshCw } from "react-icons/fi";
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import { Button } from "@heroui/react";
@@ -29,6 +29,11 @@ export default function Home() {
   const [troubledEmails, setTroubledEmails] = useState<EmailSummary[]>([]);
   // Set for household members: whose OTPs they see, and which categories.
   const [membership, setMembership] = useState<{ ownerUsername: string; categories: string[] } | null>(null);
+  // "Cek Sekarang": bumping otpRefresh reloads the OTPs once a manual check finishes.
+  const [otpRefresh, setOtpRefresh] = useState(0);
+  const [syncing, setSyncing] = useState(false);
+  const [syncCooldown, setSyncCooldown] = useState(0);
+  const [syncMessage, setSyncMessage] = useState("");
   const [selectedTab, setSelectedTab] = useState("Semua");
   // Tab whose OTPs are currently shown; differs from the active tab while loading.
   const [loadedTab, setLoadedTab] = useState<string | null>(null);
@@ -78,7 +83,41 @@ export default function Home() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [activeTab, userId]);
+  }, [activeTab, userId, otpRefresh]);
+
+  useEffect(() => {
+    if (syncCooldown <= 0) return;
+    const timer = setTimeout(() => setSyncCooldown(c => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [syncCooldown]);
+
+  const handleSyncNow = async () => {
+    setSyncing(true);
+    setSyncMessage("");
+    try {
+      const res = await fetch("/api/emails/sync", { method: "POST" });
+      const data = await res.json();
+      setSyncCooldown(data.retryAfter || 0);
+      if (!res.ok) {
+        setSyncMessage(data.error || "Gagal memulai pengecekan");
+        return;
+      }
+      // The Cloud Function marks the request done; follow it for up to 45 seconds.
+      for (let i = 0; i < 22; i++) {
+        await new Promise(r => setTimeout(r, 2000));
+        const status = await (await fetch("/api/emails/sync")).json();
+        if (status.status === "done" || status.status === "error") {
+          setSyncMessage(status.status === "done" ? "Inbox sudah dicek." : "Pengecekan gagal, coba lagi nanti.");
+          break;
+        }
+      }
+      setOtpRefresh(n => n + 1);
+    } catch {
+      setSyncMessage("Kesalahan jaringan");
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   useEffect(() => {
     if (!userId) return;
@@ -167,6 +206,20 @@ export default function Home() {
             </div>
           </div>
         )}
+
+        <div className="flex flex-col items-center gap-2 mb-6">
+          <Button
+            variant="secondary"
+            onPress={handleSyncNow}
+            isPending={syncing}
+            isDisabled={syncCooldown > 0}
+            className="rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-medium text-sm"
+          >
+            {!syncing && <FiRefreshCw />}
+            {syncing ? "Memeriksa inbox..." : syncCooldown > 0 ? `Cek lagi dalam ${syncCooldown} dtk` : "Cek Sekarang"}
+          </Button>
+          {syncMessage && <p role="status" className="text-xs text-neutral-400">{syncMessage}</p>}
+        </div>
 
         {/* Navigation Tabs */}
         <div className="flex justify-center mb-10 w-full px-2">
