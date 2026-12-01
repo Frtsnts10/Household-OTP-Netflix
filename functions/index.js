@@ -59,11 +59,10 @@ async function syncInboxes(docs, key) {
 
         let password;
         try {
-            if (imapCrypto.isEncrypted(account.password)) {
-                password = imapCrypto.decrypt(account.password, key);
-            } else {
-                // Saved before encryption was added: encrypt it in place.
-                password = account.password;
+            password = imapCrypto.isEncrypted(account.password) ? imapCrypto.decrypt(account.password, key) : account.password;
+            // Plain text (saved before encryption), the v1 format, or an older key after
+            // rotation: store it again under the current key.
+            if (imapCrypto.needsRotation(account.password, key)) {
                 await doc.ref.update({ password: imapCrypto.encrypt(password, key) });
             }
         } catch (err) {
