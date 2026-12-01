@@ -1,14 +1,24 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { FiLock, FiUser, FiMail, FiEye, FiEyeOff } from "react-icons/fi";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FiLock, FiUser, FiMail, FiEye, FiEyeOff, FiHome } from "react-icons/fi";
 import { motion } from "framer-motion";
 import { Button } from "@heroui/react";
 import { FormField } from "@/components";
 import Link from "next/link";
 
 export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#0a0a0a]" />}>
+      <RegisterContent />
+    </Suspense>
+  );
+}
+
+function RegisterContent() {
+  // A household owner can share /register?invite=CODE.
+  const [inviteCode, setInviteCode] = useState(useSearchParams().get("invite") ?? "");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -54,14 +64,14 @@ export default function RegisterPage() {
       const res = await fetch("/api/users/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password, name, email })
+        body: JSON.stringify({ username, password, name, email, inviteCode: inviteCode.trim() || undefined })
       });
 
       const data = await res.json();
 
       if (res.ok) {
         // Redirect to login page on success
-        router.push("/login?registered=true");
+        router.push(data.inviteError ? "/login?registered=true&inviteFailed=true" : "/login?registered=true");
       } else {
         setError(data.error || "Gagal mendaftar");
       }
@@ -144,6 +154,16 @@ export default function RegisterPage() {
                 suffix={<VisibilityToggle visible={isConfirmVisible} onToggle={toggleConfirmVisibility} />}
                 value={confirmPassword}
                 onChange={setConfirmPassword}
+              />
+
+              <FormField
+                label="Kode Undangan Rumah Tangga (opsional)"
+                placeholder="Dari pemilik akun Netflix"
+                autoComplete="off"
+                icon={<FiHome className="shrink-0" />}
+                value={inviteCode}
+                onChange={setInviteCode}
+                inputClassName="font-mono uppercase"
               />
 
               {error && (

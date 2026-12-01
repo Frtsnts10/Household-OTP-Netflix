@@ -27,6 +27,8 @@ const CATEGORIES = ["Semua", "Household", "Login", "Verifikasi", "Ubah Email"];
 export default function Home() {
   const [otps, setOtps] = useState<OtpData[]>([]);
   const [troubledEmails, setTroubledEmails] = useState<EmailSummary[]>([]);
+  // Set for household members: whose OTPs they see, and which categories.
+  const [membership, setMembership] = useState<{ ownerUsername: string; categories: string[] } | null>(null);
   const [selectedTab, setSelectedTab] = useState("Semua");
   // Tab whose OTPs are currently shown; differs from the active tab while loading.
   const [loadedTab, setLoadedTab] = useState<string | null>(null);
@@ -35,7 +37,11 @@ export default function Home() {
 
   const userId = session?.user?.id;
   const userPreferences = session?.user?.preferences;
-  const visibleCategories = Array.isArray(userPreferences) && userPreferences.length > 0 ? userPreferences : CATEGORIES;
+  const preferred = Array.isArray(userPreferences) && userPreferences.length > 0 ? userPreferences : CATEGORIES;
+  // Members only get tabs for the categories the owner shares (the API filters too).
+  const visibleCategories = membership
+    ? preferred.filter(c => c === "Semua" || membership.categories.includes(c))
+    : preferred;
   // Falls back to the first allowed tab when preferences hide the selected one.
   const activeTab = visibleCategories.includes(selectedTab) ? selectedTab : visibleCategories[0];
   const isLoading = loadedTab !== activeTab;
@@ -73,6 +79,20 @@ export default function Home() {
       clearInterval(interval);
     };
   }, [activeTab, userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/household");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && data.role === "member") setMembership({ ownerUsername: data.ownerUsername, categories: data.categories });
+      } catch { /* the note is optional */ }
+    })();
+    return () => { cancelled = true; };
+  }, [userId]);
 
   // Inbox health for the warning banner; the Cloud Function updates it once a minute.
   useEffect(() => {
@@ -122,6 +142,12 @@ export default function Home() {
             Pusat manajemen kode akses dan link verifikasi yang tersinkronisasi secara real-time.
           </p>
         </motion.div>
+
+        {membership && (
+          <p className="mb-8 text-center text-sm text-neutral-400">
+            OTP rumah tangga milik <span className="font-semibold text-white">{membership.ownerUsername}</span> ({membership.categories.join(", ")})
+          </p>
+        )}
 
         {troubledEmails.length > 0 && (
           <div role="alert" className="mb-8 mx-auto max-w-2xl flex items-start gap-3 bg-red-500/10 border border-red-500/30 text-red-200 rounded-2xl p-4 text-sm">

@@ -13,6 +13,8 @@ export const RATE_LIMITS = {
     twoFactor: { name: "2fa", limit: 5, windowMs: 15 * 60 * 1000 },
     // Registrations per IP.
     register: { name: "register", limit: 3, windowMs: 60 * 60 * 1000 },
+    // Wrong household invite codes per user.
+    householdJoin: { name: "household_join", limit: 5, windowMs: 15 * 60 * 1000 },
 } satisfies Record<string, Rule>;
 
 const COLLECTION = "auth_rate_limits";
