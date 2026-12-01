@@ -92,7 +92,7 @@ test("profile: shows sync status and offers to update a failing app password", a
 
 test("profile: unticking a category and saving stores the preference", async () => {
     page.once("dialog", d => d.accept());
-    await page.getByRole("checkbox", { name: "Verifikasi" }).click({ force: true });
+    await page.getByRole("group", { name: "Kategori di dashboard" }).getByRole("checkbox", { name: "Verifikasi" }).click({ force: true });
     await page.getByRole("button", { name: "Simpan Preferensi" }).click();
     let stored;
     for (let i = 0; i < 20; i++) {

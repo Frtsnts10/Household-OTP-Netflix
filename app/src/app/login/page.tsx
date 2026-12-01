@@ -72,6 +72,9 @@ function LoginContent() {
           {isRegistered && !show2FA && (
             <p className="mt-2 text-green-500 text-sm font-medium">Pendaftaran berhasil! Silakan masuk.</p>
           )}
+          {searchParams.get("inviteFailed") && !show2FA && (
+            <p className="mt-1 text-yellow-500 text-sm">Kode undangan gagal dipakai. Gabung lewat halaman Profil setelah masuk.</p>
+          )}
         </div>
 
         <div className="bg-neutral-900/60 border border-white/10 backdrop-blur-xl shadow-lg rounded-2xl overflow-hidden relative">

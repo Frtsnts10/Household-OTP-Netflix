@@ -89,12 +89,26 @@ Setiap kali Cloud Function mengecek sebuah inbox, hasilnya disimpan di dokumen `
 - Dashboard menampilkan peringatan untuk email yang login-nya gagal atau gagal terhubung 3x berturut-turut.
 - Setelah 5x login gagal berturut-turut, inbox **dijeda**: hanya dicoba 1x per jam, supaya akun tidak diblokir provider email. Memperbarui App Password langsung membuka jeda.
 
+#### Anggota Rumah Tangga
+Pemilik akun bisa mengundang anggota keluarga dari halaman **Profil → Rumah Tangga**:
+1. Klik **Buat kode**. Kode hanya bisa dipakai sekali dan berlaku 7 hari. Bagikan kodenya, atau link `/register?invite=KODE` dari tombol salin.
+2. Anggota mendaftar dengan kode itu, atau memasukkannya di Profil jika sudah punya akun (email IMAP miliknya harus dihapus dulu).
+3. Anggota melihat OTP dari email pemilik dengan akunnya sendiri, **hanya baca**, dan hanya kategori yang dipilih pemilik (bawaan: Household).
+
+Anggota tidak bisa menambah email, membuat undangan, atau mengubah pengaturan pemilik. Pemilik bisa mengeluarkan anggota kapan saja, dan aksesnya langsung berhenti. Salah memasukkan kode dibatasi 5x per 15 menit.
+
+TTL untuk undangan yang kedaluwarsa (sekali saja):
+```bash
+gcloud firestore fields ttls update expiresAt --collection-group=householdotp_invites --enable-ttl
+```
+
 #### Batas Percobaan (Rate Limit)
 | Aksi | Batas | Dihitung per |
 |---|---|---|
 | Login gagal | 5x / 15 menit | IP + username |
 | Verifikasi 2FA gagal | 5x / 15 menit | user |
 | Registrasi | 3x / jam | IP |
+| Kode undangan rumah tangga salah | 5x / 15 menit | user |
 
 Penghitung disimpan di koleksi `auth_rate_limits` (IP dan username disimpan dalam bentuk hash).
 

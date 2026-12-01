@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { Modal, Button, Checkbox, Label } from "@heroui/react";
-import { EmailStatus, FormField } from "@/components";
+import { EmailStatus, FormField, HouseholdCard, type HouseholdInfo } from "@/components";
 import type { EmailHealth } from "@/lib/emailHealth";
 
 const ALL_CATEGORIES = ["Semua", "Household", "Login", "Verifikasi", "Ubah Email", "Reset Password"];
@@ -86,6 +86,24 @@ function ProfileForm({ user }: { user: Session["user"] }) {
   }, [emailsVersion]);
 
   const fetchEmails = () => setEmailsVersion(v => v + 1);
+
+  // Household role decides whether the IMAP card is shown (members have no inboxes).
+  const [household, setHousehold] = useState<HouseholdInfo | null>(null);
+  const [householdVersion, setHouseholdVersion] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/household");
+        if (res.ok && !cancelled) setHousehold(await res.json());
+      } catch {
+        console.error("Failed to fetch household");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [householdVersion]);
+  const reloadHousehold = () => { setHouseholdVersion(v => v + 1); fetchEmails(); };
+  const isMember = household?.role === "member";
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -336,6 +354,12 @@ function ProfileForm({ user }: { user: Session["user"] }) {
           </div>
 
           {/* Card Email (IMAP) */}
+          {isMember ? (
+            <div className="bg-neutral-900/60 border border-white/10 backdrop-blur-xl shadow-lg rounded-2xl p-6">
+              <h2 className="text-xl font-bold text-white mb-2">Akun Email (IMAP)</h2>
+              <p className="text-sm text-neutral-400">Sebagai anggota rumah tangga, OTP diambil dari email pemilik akun. Anda tidak perlu menambah email sendiri.</p>
+            </div>
+          ) : (
           <div className="bg-neutral-900/60 border border-white/10 backdrop-blur-xl shadow-lg rounded-2xl p-6">
             <h2 className="text-xl font-bold text-white mb-2">Akun Email (IMAP)</h2>
             <p className="text-xs text-neutral-400 mb-6">Tambahkan email yang akan dipantau secara otomatis untuk menangkap OTP Netflix.</p>
@@ -436,14 +460,17 @@ function ProfileForm({ user }: { user: Session["user"] }) {
               </Button>
             </form>
           </div>
+          )}
         </div>
+
+        {household && <HouseholdCard key={household.categories.join()} household={household} onChange={reloadHousehold} />}
 
         {/* Card Preferensi Tampilan */}
         <div className="bg-neutral-900/60 border border-white/10 backdrop-blur-xl shadow-lg rounded-2xl p-6">
           <h2 className="text-xl font-bold text-white mb-2">Preferensi Tampilan</h2>
           <p className="text-xs text-neutral-400 mb-6">Pilih kategori tab OTP yang ingin diaktifkan di Dashboard. Pengaturan ini akan tersimpan khusus untuk akun ini.</p>
           
-          <div className="flex flex-wrap gap-4 mt-2">
+          <div role="group" aria-label="Kategori di dashboard" className="flex flex-wrap gap-4 mt-2">
             {ALL_CATEGORIES.map(cat => (
               <Checkbox 
                 key={cat}

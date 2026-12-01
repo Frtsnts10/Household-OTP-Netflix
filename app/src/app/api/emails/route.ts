@@ -6,6 +6,7 @@ import { getSessionUserId } from "@/lib/session";
 import { encryptImapPassword } from "@/lib/imapCrypto";
 import { verifyImapLogin } from "@/lib/imap";
 import { emailHealth } from "@/lib/emailHealth";
+import { isMember } from "@/lib/household";
 
 // Returns the signed-in user's emails with their sync health. The stored IMAP password never leaves the server.
 export async function GET() {
@@ -25,6 +26,10 @@ export async function GET() {
 export async function POST(req: NextRequest) {
     const userId = await getSessionUserId();
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    if (await isMember(userId)) {
+        return NextResponse.json({ error: "Anggota rumah tangga tidak bisa menambah email. Keluar dari rumah tangga dulu." }, { status: 403 });
+    }
 
     try {
         const { email, password, imap_host, imap_port } = await req.json();
