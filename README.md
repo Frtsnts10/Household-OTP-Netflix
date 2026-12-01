@@ -89,6 +89,9 @@ Setiap kali Cloud Function mengecek sebuah inbox, hasilnya disimpan di dokumen `
 - Dashboard menampilkan peringatan untuk email yang login-nya gagal atau gagal terhubung 3x berturut-turut.
 - Setelah 5x login gagal berturut-turut, inbox **dijeda**: hanya dicoba 1x per jam, supaya akun tidak diblokir provider email. Memperbarui App Password langsung membuka jeda.
 
+#### Cek Sekarang (Sinkronisasi Manual)
+Tombol **Cek Sekarang** di dashboard menulis `householdotp_sync_requests/{userId}`. Cloud Function `syncNow` (trigger Firestore) langsung mengecek inbox user itu, tanpa menunggu jadwal tiap menit, lalu menandai permintaan `done`. Anggota rumah tangga memicu pengecekan inbox pemilik. Batasnya 1x per menit per pemilik inbox. `syncNow` ikut ter-deploy dengan `firebase deploy --only functions`.
+
 #### Anggota Rumah Tangga
 Pemilik akun bisa mengundang anggota keluarga dari halaman **Profil → Rumah Tangga**:
 1. Klik **Buat kode**. Kode hanya bisa dipakai sekali dan berlaku 7 hari. Bagikan kodenya, atau link `/register?invite=KODE` dari tombol salin.

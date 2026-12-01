@@ -56,6 +56,21 @@ test("login through the form lands on the dashboard with OTPs", async () => {
     assert.ok(text.includes("1234") && text.includes("9876"));
 });
 
+test("Cek Sekarang requests a check and shows OTPs it finds", async () => {
+    await page.getByRole("button", { name: "Cek Sekarang" }).click();
+    // Stand in for the syncNow Cloud Function: wait for the request, add an OTP, finish.
+    const request = db.collection("householdotp_sync_requests").doc(userId);
+    for (let i = 0; i < 40 && !(await request.get()).exists; i++) await new Promise(r => setTimeout(r, 250));
+    await db.collection("netflix_otps").add({
+        receiver_email: "home@x.com", category: "Household", otp_code: "4242", is_read: false,
+        received_at: Timestamp.now(), expiresAt: Timestamp.fromMillis(Date.now() + 3600e3),
+    });
+    await request.update({ status: "done", finishedAt: Timestamp.now() });
+    await page.waitForSelector("text=4242");
+    await page.getByText("Inbox sudah dicek.").waitFor();
+    await page.getByRole("button", { name: /Cek lagi dalam \d+ dtk/ }).waitFor();
+});
+
 test("dashboard warns about an inbox whose login fails", async () => {
     const alert = page.getByRole("alert").filter({ hasText: "email bermasalah" });
     await alert.waitFor();

@@ -109,3 +109,29 @@ test("registering with an invite code joins; a wrong code creates no account", a
     assert.equal(bad.status, 400);
     assert.ok((await db.collection("householdotp_users").where("username", "==", "typo").get()).empty);
 });
+
+test("manual sync: one request per minute per inbox owner, members request the owner's", async () => {
+    const solo = await register("solo");
+    const first = await call("/api/emails/sync", { as: solo, method: "POST" });
+    assert.equal(first.status, 200);
+    assert.equal(first.json.status, "pending");
+    const stored = (await db.collection("householdotp_sync_requests").doc(solo).get()).data();
+    assert.equal(stored.status, "pending");
+    assert.equal(stored.requestedBy, solo);
+
+    const again = await call("/api/emails/sync", { as: solo, method: "POST" });
+    assert.equal(again.status, 429);
+    assert.ok(Number(again.headers.get("retry-after")) > 50);
+
+    await db.collection("householdotp_sync_requests").doc(solo).update({ status: "done", finishedAt: Timestamp.now() });
+    const status = (await call("/api/emails/sync", { as: solo })).json;
+    assert.equal(status.status, "done");
+    assert.ok(status.finishedAt);
+
+    const fresh = (await call("/api/household/invites", { as: owner, method: "POST" })).json.code;
+    const kid = await register("kid");
+    await call("/api/household/join", { as: kid, method: "POST", body: { code: fresh } });
+    assert.equal((await call("/api/emails/sync", { as: kid, method: "POST" })).status, 200);
+    assert.equal((await db.collection("householdotp_sync_requests").doc(owner).get()).data().requestedBy, kid, "member's request is for the owner's inboxes");
+    assert.equal((await call("/api/emails/sync", { as: owner, method: "POST" })).status, 429, "shared cooldown with the owner");
+});
