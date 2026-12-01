@@ -11,6 +11,8 @@ const netflixMail = (uid, subject, body) => ({ uid, from: "Netflix <info@account
 const mailboxes = {
     "home@x.com": [netflixMail(101, "Your sign-in code", "Your code is 4321"), { uid: 102, from: "friend@example.com", subject: "hi", body: "123456" }],
     "legacy-plain@x.com": [netflixMail(201, "Kode akses sementara", "https://netflix.com/travel/verify?t=1")],
+    "badpass@x.com": { loginError: "[AUTHENTICATIONFAILED] Invalid credentials for pw-bad" },
+    "down@x.com": { connectError: "connect ETIMEDOUT 10.0.0.1:993" },
 };
 const calls = installFakeImap(mailboxes);
 let fn, imapCrypto, db;
@@ -65,4 +67,45 @@ test("does not read the retired email_accounts collection", { skip }, async () =
     await db.collection("email_accounts").add({ user_id: "u1", email: "home@x.com", password: "pw" });
     await fn.checkEmails.run({});
     assert.equal(calls.logins.length, 0);
+});
+
+test("records sync health: ok, auth error with sanitized message, connection error", { skip }, async () => {
+    const ok = await db.collection("householdotp_emails").add({ email: "home@x.com", password: imapCrypto.encrypt("pw", KEY), consecutiveFailures: 3 });
+    const bad = await db.collection("householdotp_emails").add({ email: "badpass@x.com", password: imapCrypto.encrypt("pw-bad", KEY) });
+    const down = await db.collection("householdotp_emails").add({ email: "down@x.com", password: imapCrypto.encrypt("pw", KEY) });
+    await fn.checkEmails.run({});
+    await fn.checkEmails.run({});
+
+    const okData = (await ok.get()).data();
+    assert.equal(okData.lastSyncStatus, "ok");
+    assert.equal(okData.consecutiveFailures, 0, "a success resets the counter");
+    assert.ok(okData.lastSyncAt);
+    const badData = (await bad.get()).data();
+    assert.equal(badData.lastSyncStatus, "auth_error");
+    assert.equal(badData.consecutiveFailures, 2);
+    assert.match(badData.lastErrorMessage, /AUTHENTICATIONFAILED/);
+    assert.doesNotMatch(badData.lastErrorMessage, /pw-bad/, "password removed from the message");
+    const downData = (await down.get()).data();
+    assert.equal(downData.lastSyncStatus, "connection_error");
+    assert.equal(downData.consecutiveFailures, 2);
+});
+
+test("pauses an inbox after 5 authentication failures, retries after an hour", { skip }, async () => {
+    const { Timestamp } = require("firebase-admin/firestore");
+    const bad = await db.collection("householdotp_emails").add({ email: "badpass@x.com", password: imapCrypto.encrypt("pw-bad", KEY) });
+    for (let i = 0; i < 5; i++) await fn.checkEmails.run({});
+    assert.equal(calls.logins.length, 5);
+    await fn.checkEmails.run({});
+    assert.equal(calls.logins.length, 5, "6th run skips the paused inbox");
+    assert.equal((await bad.get()).data().consecutiveFailures, 5);
+
+    await bad.update({ lastSyncAt: Timestamp.fromMillis(Date.now() - 61 * 60e3) });
+    await fn.checkEmails.run({});
+    assert.equal(calls.logins.length, 6, "retried once the hour has passed");
+});
+
+test("connection errors never pause an inbox", { skip }, async () => {
+    await db.collection("householdotp_emails").add({ email: "down@x.com", password: imapCrypto.encrypt("pw", KEY), lastSyncStatus: "connection_error", consecutiveFailures: 20 });
+    await fn.checkEmails.run({});
+    assert.equal(calls.logins.length, 1);
 });

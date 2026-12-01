@@ -5,6 +5,7 @@ const { ImapFlow } = require("imapflow");
 const simpleParser = require("mailparser").simpleParser;
 const imapCrypto = require("./imapCrypto");
 const { findParser } = require("./parsers");
+const health = require("./health");
 
 // Same key as the app's IMAP_ENCRYPTION_KEY. Set with: firebase functions:secrets:set IMAP_ENCRYPTION_KEY
 const imapEncryptionKey = defineSecret("IMAP_ENCRYPTION_KEY");
@@ -44,9 +45,10 @@ exports.checkEmails = onSchedule({ schedule: "* * * * *", secrets: [imapEncrypti
                 continue;
             }
 
-            if (!accountsByEmail.has(account.email)) {
-                accountsByEmail.set(account.email, { ...account, password });
-            }
+            // Every document for the address gets the sync status, so each user sees it.
+            const existing = accountsByEmail.get(account.email);
+            if (existing) existing.refs.push(doc.ref);
+            else accountsByEmail.set(account.email, { ...account, password, refs: [doc.ref] });
         }
         const accounts = [...accountsByEmail.values()];
         if (accounts.length === 0) {
@@ -55,9 +57,15 @@ exports.checkEmails = onSchedule({ schedule: "* * * * *", secrets: [imapEncrypti
         }
 
         // Process all accounts concurrently
-        await Promise.allSettled(accounts.map(account => 
-            checkEmailAccount(account.email, account.password, account.imap_host, account.imap_port)
-        ));
+        await Promise.allSettled(accounts.map(async account => {
+            if (health.shouldSkip(account)) {
+                console.log(`[Cron] Paused after repeated login failures: ${account.email}`);
+                return;
+            }
+            const result = await checkEmailAccount(account.email, account.password, account.imap_host, account.imap_port);
+            const update = health.healthUpdate(result);
+            await Promise.all(account.refs.map(ref => ref.update(update)));
+        }));
     } catch (err) {
         console.error('[Cron] Error fetching email accounts:', err.message);
     }
@@ -138,7 +146,12 @@ const checkEmailAccount = async (email, password, imap_host, imap_port) => {
             lock.release();
         }
         await client.logout();
+        return { status: "ok" };
     } catch (err) {
         console.error(`[IMAP Error - ${email}]:`, err.message);
+        return {
+            status: health.classifyError(err),
+            message: health.sanitizeMessage(err.responseText || err.message, [password]),
+        };
     }
 };

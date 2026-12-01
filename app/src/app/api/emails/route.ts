@@ -1,12 +1,13 @@
 
 import { NextRequest, NextResponse } from "next/server";
-import { ImapFlow } from "imapflow";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { errorMessage } from "@/lib/errors";
 import { getSessionUserId } from "@/lib/session";
 import { encryptImapPassword } from "@/lib/imapCrypto";
+import { verifyImapLogin } from "@/lib/imap";
+import { emailHealth } from "@/lib/emailHealth";
 
-// Returns the signed-in user's emails. The stored IMAP password never leaves the server.
+// Returns the signed-in user's emails with their sync health. The stored IMAP password never leaves the server.
 export async function GET() {
     const userId = await getSessionUserId();
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -14,8 +15,8 @@ export async function GET() {
     try {
         const snapshot = await adminDb.collection("householdotp_emails").where("user_id", "==", userId).get();
         const emails = snapshot.docs.map(doc => {
-            const { email, imap_host, imap_port } = doc.data();
-            return { id: doc.id, email, imap_host, imap_port };
+            const data = doc.data();
+            return { id: doc.id, email: data.email, imap_host: data.imap_host, imap_port: data.imap_port, ...emailHealth(data) };
         });
         return NextResponse.json({ data: emails });
     } catch (e) { return NextResponse.json({ error: errorMessage(e) }, { status: 500 }); }
@@ -41,9 +42,7 @@ export async function POST(req: NextRequest) {
         const port = imap_port ? parseInt(imap_port.toString().trim(), 10) : 993;
 
         // IMAP validation
-        const client = new ImapFlow({ host, port, secure: true, auth: { user: email, pass: password }, logger: false });
-        await client.connect();
-        await client.logout();
+        await verifyImapLogin(host, port, email, password);
 
         // Save to Firestore
         const newDoc = await adminDb.collection("householdotp_emails").add({
