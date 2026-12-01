@@ -51,7 +51,13 @@ export default function Home() {
   const activeTab = visibleCategories.includes(selectedTab) ? selectedTab : visibleCategories[0];
   const isLoading = loadedTab !== activeTab;
 
+  // Recorded for the access history the owner sees; failures do not matter to the user.
+  const logAccess = (id: string, action: "copy" | "open_link") => {
+    fetch("/api/otps/access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) }).catch(() => {});
+  };
+
   const handleCopy = (id: string, text: string) => {
+    logAccess(id, "copy");
     navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
@@ -336,6 +342,7 @@ export default function Home() {
                           href={otp.otp_code} 
                           target="_blank" 
                           rel="noopener noreferrer"
+                          onClick={() => logAccess(otp.id, "open_link")}
                           className="px-6 py-2.5 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 text-blue-400 text-sm font-medium rounded-xl transition-all truncate max-w-full text-center"
                           title={otp.otp_code}
                         >

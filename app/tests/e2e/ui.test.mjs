@@ -56,6 +56,21 @@ test("login through the form lands on the dashboard with OTPs", async () => {
     assert.ok(text.includes("1234") && text.includes("9876"));
 });
 
+test("copying a code is recorded in the access history", async () => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    const card = page.locator("div.group", { hasText: "1234" }).first();
+    await card.hover();
+    await card.getByRole("button", { name: "Salin Kode" }).click();
+    let entries = [];
+    for (let i = 0; i < 20 && entries.length === 0; i++) {
+        entries = (await db.collection("householdotp_audit").where("user_id", "==", userId).get()).docs.map(d => d.data());
+        if (entries.length === 0) await new Promise(r => setTimeout(r, 250));
+    }
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].action, "copy");
+    assert.equal(entries[0].category, "Household");
+});
+
 test("Cek Sekarang requests a check and shows OTPs it finds", async () => {
     await page.getByRole("button", { name: "Cek Sekarang" }).click();
     // Stand in for the syncNow Cloud Function: wait for the request, add an OTP, finish.
@@ -119,6 +134,11 @@ test("profile shows the username and bound email", async () => {
     assert.equal(await page.inputValue('input[value="uiuser"]'), "uiuser");
 });
 
+test("profile: owner sees the access history", async () => {
+    await page.waitForSelector("text=Riwayat Akses OTP");
+    await page.getByText("menyalin kode").first().waitFor();
+});
+
 test("profile: shows sync status and offers to update a failing app password", async () => {
     await page.waitForSelector("text=Dijeda: login gagal berulang kali");
     await page.getByRole("button", { name: "Perbarui App Password" }).click();
@@ -147,16 +167,17 @@ test("profile: unticking a category and saving stores the preference", async () 
 });
 
 test("profile: deleting an email asks for confirmation", async () => {
-    const homeRow = page.locator("li", { hasText: "home@x.com" });
+    // The bound-email row (the access history lists the address too).
+    const homeRow = page.locator("li", { hasText: "home@x.com", has: page.getByRole("button", { name: "Hapus email" }) });
     await homeRow.getByRole("button", { name: "Hapus email" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
     await dialog.getByRole("button", { name: "Batal" }).click();
     await dialog.waitFor({ state: "detached" });
-    assert.ok(await page.isVisible("text=home@x.com"), "cancel keeps the email");
+    assert.ok(await homeRow.isVisible(), "cancel keeps the email");
     await homeRow.getByRole("button", { name: "Hapus email" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Ya, Hapus" }).click();
-    await page.waitForSelector("text=home@x.com", { state: "detached" });
+    await homeRow.waitFor({ state: "detached" });
     const left = (await db.collection("householdotp_emails").where("user_id", "==", userId).get()).docs.map(d => d.data().email);
     assert.deepEqual(left, ["broken@x.com"]);
 });
