@@ -21,7 +21,7 @@ before(() => {
     if (skip) return;
     fn = require("../../index");
     imapCrypto = require("../../imapCrypto");
-    db = require("firebase-admin").firestore();
+    db = require("firebase-admin/firestore").getFirestore();
 });
 
 beforeEach(async () => {

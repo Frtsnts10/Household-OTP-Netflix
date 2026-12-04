@@ -1,7 +1,8 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
-const admin = require("firebase-admin");
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { ImapFlow } = require("imapflow");
 const simpleParser = require("mailparser").simpleParser;
 const imapCrypto = require("./imapCrypto");
@@ -12,8 +13,8 @@ const { notifyNewOtp } = require("./notify");
 // Same key as the app's IMAP_ENCRYPTION_KEY. Set with: firebase functions:secrets:set IMAP_ENCRYPTION_KEY
 const imapEncryptionKey = defineSecret("IMAP_ENCRYPTION_KEY");
 
-admin.initializeApp();
-const db = admin.firestore();
+initializeApp();
+const db = getFirestore();
 
 // OTPs are only useful briefly; a Firestore TTL policy on netflix_otps.expiresAt deletes them.
 const OTP_TTL_MS = 24 * 60 * 60 * 1000;
@@ -42,10 +43,10 @@ exports.syncNow = onDocumentWritten({ document: "householdotp_sync_requests/{use
     try {
         const snapshot = await db.collection("householdotp_emails").where("user_id", "==", userId).get();
         await syncInboxes(snapshot.docs, imapEncryptionKey.value());
-        await ref.update({ status: "done", finishedAt: admin.firestore.FieldValue.serverTimestamp() });
+        await ref.update({ status: "done", finishedAt: FieldValue.serverTimestamp() });
     } catch (err) {
         console.error(`[SyncNow] Failed for user ${userId}:`, err.message);
-        await ref.update({ status: "error", finishedAt: admin.firestore.FieldValue.serverTimestamp() });
+        await ref.update({ status: "error", finishedAt: FieldValue.serverTimestamp() });
     }
 });
 
@@ -148,9 +149,9 @@ const checkEmailAccount = async (email, password, imap_host, imap_port) => {
                             category,
                             otp_code: otpCode,
                             receiver_email: email,
-                            received_at: admin.firestore.FieldValue.serverTimestamp(),
+                            received_at: FieldValue.serverTimestamp(),
                             is_read: false,
-                            expiresAt: admin.firestore.Timestamp.fromMillis(Date.now() + OTP_TTL_MS)
+                            expiresAt: Timestamp.fromMillis(Date.now() + OTP_TTL_MS)
                         });
                         console.log(`[IMAP - ${email}] Saved OTP: ${category} - ${otpCode}`);
                         await notifyNewOtp(db, imapEncryptionKey.value(), { category, code: otpCode, receiverEmail: email });

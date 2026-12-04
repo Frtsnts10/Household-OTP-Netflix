@@ -9,19 +9,19 @@ const skip = !emulator && "needs the Firestore emulator";
 const KEY = crypto.randomBytes(32).toString("base64");
 const script = path.join(__dirname, "../../scripts/migrate-legacy-data.js");
 const run = (...args) => execFileSync("node", [script, ...args], { env: { ...process.env, IMAP_ENCRYPTION_KEY: KEY }, encoding: "utf8" });
-let admin, db, imapCrypto;
+let db, imapCrypto;
 
 before(async () => {
     if (skip) return;
-    admin = require("firebase-admin");
-    if (!admin.apps.length) admin.initializeApp();
-    db = admin.firestore();
+    const { getApps, initializeApp } = require("firebase-admin/app");
+    if (!getApps().length) initializeApp();
+    db = require("firebase-admin/firestore").getFirestore();
     imapCrypto = require("../../imapCrypto");
     await clearFirestore();
 });
 
 test("dry run, apply, idempotence and --delete-legacy", { skip }, async () => {
-    const TS = admin.firestore.Timestamp;
+    const TS = require("firebase-admin/firestore").Timestamp;
     await db.collection("householdotp_emails").add({ user_id: "u1", email: "bound@x.com", password: "x" });
     await db.collection("email_accounts").add({ user_id: "u2", email: "legacy@x.com", password: "plain-legacy", imap_port: "993" });
     await db.collection("email_accounts").add({ user_id: "u1", email: "bound@x.com", password: "dup" });

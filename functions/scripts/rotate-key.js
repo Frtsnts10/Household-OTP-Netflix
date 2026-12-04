@@ -16,14 +16,15 @@
 //
 // Covers householdotp_emails.password and householdotp_users.telegram.botToken. The
 // Cloud Function also re-encrypts IMAP passwords as it reads them. Safe to run twice.
-const admin = require("firebase-admin");
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore } = require("firebase-admin/firestore");
 const imapCrypto = require("../imapCrypto");
 
 const apply = process.argv.includes("--apply");
 const keys = process.env.IMAP_ENCRYPTION_KEY;
 
-admin.initializeApp();
-const db = admin.firestore();
+initializeApp();
+const db = getFirestore();
 
 async function rotate(collection, read, write) {
     const snap = await db.collection(collection).get();

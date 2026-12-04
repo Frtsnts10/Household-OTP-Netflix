@@ -14,9 +14,9 @@ let db, imapCrypto;
 
 before(async () => {
     if (skip) return;
-    const admin = require("firebase-admin");
-    if (!admin.apps.length) admin.initializeApp();
-    db = admin.firestore();
+    const { getApps, initializeApp } = require("firebase-admin/app");
+    if (!getApps().length) initializeApp();
+    db = require("firebase-admin/firestore").getFirestore();
     imapCrypto = require("../../imapCrypto");
     await clearFirestore();
 });
