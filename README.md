@@ -38,7 +38,7 @@ NEXTAUTH_URL=http://localhost:3001
 
 # Kunci enkripsi password IMAP (32 byte, base64). Buat dengan: openssl rand -base64 32
 # Nilainya harus sama dengan secret IMAP_ENCRYPTION_KEY di Cloud Functions (lihat di bawah).
-# Jangan diganti setelah ada email yang tersimpan: password lama tidak akan bisa dibuka.
+# Untuk mengganti kunci, jangan langsung ditimpa: ikuti "Rotasi Kunci Enkripsi" di bawah.
 IMAP_ENCRYPTION_KEY="..."
 
 # Firebase Admin (server). Dari Project Settings -> Service accounts -> Generate new private key.
@@ -120,6 +120,20 @@ Saat seseorang menyalin kode atau membuka link verifikasi di dashboard, aksesnya
 ```bash
 gcloud firestore fields ttls update expiresAt --collection-group=householdotp_audit --enable-ttl
 ```
+
+#### Rotasi Kunci Enkripsi
+Password IMAP dan token bot Telegram disimpan sebagai `enc:v2:<id kunci>:...`. `IMAP_ENCRYPTION_KEY` boleh berisi beberapa kunci dipisah koma: kunci **pertama** dipakai untuk mengenkripsi, dan **semuanya** bisa mendekripsi. Langkah mengganti kunci:
+1. Buat kunci baru: `openssl rand -base64 32`.
+2. Set `IMAP_ENCRYPTION_KEY="BARU,LAMA"` di Vercel **dan** di Firebase (`firebase functions:secrets:set IMAP_ENCRYPTION_KEY`), lalu deploy ulang keduanya.
+3. Enkripsi ulang semua data:
+   ```bash
+   cd functions
+   export GOOGLE_APPLICATION_CREDENTIALS=../app/serviceAccountKey.json
+   IMAP_ENCRYPTION_KEY="BARU,LAMA" node scripts/rotate-key.js           # laporan saja
+   IMAP_ENCRYPTION_KEY="BARU,LAMA" node scripts/rotate-key.js --apply   # enkripsi ulang
+   ```
+   Cloud Function juga mengenkripsi ulang password IMAP setiap kali membacanya.
+4. Jika laporan menunjukkan semuanya "already current", set `IMAP_ENCRYPTION_KEY="BARU"` di kedua tempat dan deploy ulang.
 
 #### Batas Percobaan (Rate Limit)
 | Aksi | Batas | Dihitung per |

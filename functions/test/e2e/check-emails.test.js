@@ -187,3 +187,19 @@ test("a Telegram failure does not stop the OTP being saved", { skip }, async () 
         delete process.env.TELEGRAM_API_BASE;
     }
 });
+
+test("the function re-encrypts passwords under an older key as it reads them", { skip }, async () => {
+    const oldKey = crypto.randomBytes(32).toString("base64");
+    const doc = await db.collection("householdotp_emails").add({ email: "home@x.com", password: imapCrypto.encrypt("pw-old", oldKey) });
+    const previous = process.env.IMAP_ENCRYPTION_KEY;
+    process.env.IMAP_ENCRYPTION_KEY = `${KEY},${oldKey}`;
+    try {
+        await fn.checkEmails.run({});
+    } finally {
+        process.env.IMAP_ENCRYPTION_KEY = previous;
+    }
+    assert.deepEqual(calls.logins.map(l => l.pass), ["pw-old"]);
+    const stored = (await doc.get()).data().password;
+    assert.ok(!imapCrypto.needsRotation(stored, KEY));
+    assert.equal(imapCrypto.decrypt(stored, KEY), "pw-old");
+});

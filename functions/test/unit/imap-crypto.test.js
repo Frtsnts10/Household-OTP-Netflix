@@ -35,3 +35,42 @@ test("rejects a missing or wrong-length key", () => {
     assert.throws(() => imapCrypto.encrypt("x", ""), /not set/);
     assert.throws(() => imapCrypto.encrypt("x", Buffer.alloc(16).toString("base64")), /32 bytes/);
 });
+
+const v1Encrypt = (plain, rawKey) => {
+    // The format written before key ids existed.
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv("aes-256-gcm", Buffer.from(rawKey, "base64"), iv);
+    const ciphertext = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
+    return "enc:v1:" + [iv, cipher.getAuthTag(), ciphertext].map(b => b.toString("base64")).join(":");
+};
+
+test("writes v2 with the current key's id", () => {
+    const [current] = imapCrypto.parseKeys(key);
+    const stored = imapCrypto.encrypt("x", key);
+    assert.match(stored, new RegExp(`^enc:v2:${current.id}:`));
+    assert.equal(current.id.length, 8);
+});
+
+test("rotation: the first key encrypts, every listed key decrypts", () => {
+    const oldKey = crypto.randomBytes(32).toString("base64");
+    const newKey = crypto.randomBytes(32).toString("base64");
+    const underOld = imapCrypto.encrypt("pw", oldKey);
+    const rotated = `${newKey},${oldKey}`;
+    assert.equal(imapCrypto.decrypt(underOld, rotated), "pw");
+    assert.ok(imapCrypto.needsRotation(underOld, rotated));
+    const underNew = imapCrypto.encrypt("pw", rotated);
+    assert.ok(!imapCrypto.needsRotation(underNew, rotated));
+    assert.equal(imapCrypto.decrypt(underNew, newKey), "pw", "new key alone is enough afterwards");
+    assert.throws(() => imapCrypto.decrypt(underOld, newKey), /No configured key with id/);
+});
+
+test("reads the v1 format with any listed key and marks it for re-encryption", () => {
+    const oldKey = crypto.randomBytes(32).toString("base64");
+    const newKey = crypto.randomBytes(32).toString("base64");
+    const legacy = v1Encrypt("legacy-pw", oldKey);
+    assert.ok(imapCrypto.isEncrypted(legacy));
+    assert.equal(imapCrypto.decrypt(legacy, `${newKey},${oldKey}`), "legacy-pw");
+    assert.ok(imapCrypto.needsRotation(legacy, oldKey));
+    assert.throws(() => imapCrypto.decrypt(legacy, newKey), /No configured key decrypts/);
+    assert.ok(imapCrypto.needsRotation("plain", newKey));
+});

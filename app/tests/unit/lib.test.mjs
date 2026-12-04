@@ -45,3 +45,18 @@ test("app decrypts what it encrypts, and what the Cloud Function encrypts", asyn
     assert.equal(decryptImapPassword(functionsCrypto.encrypt("from-function", key)), "from-function");
     assert.throws(() => decryptImapPassword("plain"), /not encrypted/);
 });
+
+test("app and Cloud Function agree on rotated keys", async () => {
+    const { decryptImapPassword } = await import("../../src/lib/imapCrypto.ts");
+    const oldKey = randomBytes(32).toString("base64");
+    const newKey = randomBytes(32).toString("base64");
+    const underOld = functionsCrypto.encrypt("old-pw", oldKey);
+    process.env.IMAP_ENCRYPTION_KEY = `${newKey},${oldKey}`;
+    assert.equal(decryptImapPassword(underOld), "old-pw", "older listed key decrypts");
+    const fresh = encryptImapPassword("new-pw");
+    assert.ok(!functionsCrypto.needsRotation(fresh, `${newKey},${oldKey}`), "app writes with the first key");
+    assert.equal(functionsCrypto.decrypt(fresh, newKey), "new-pw");
+    process.env.IMAP_ENCRYPTION_KEY = newKey;
+    assert.throws(() => decryptImapPassword(underOld), /No configured key with id/);
+});
+
