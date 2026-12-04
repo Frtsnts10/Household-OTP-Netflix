@@ -16,15 +16,16 @@
 //    Documents without user_id belong to no user: nobody can see their OTPs, so they
 //    are reported and not copied.
 // 3. With --delete-legacy, deletes every email_accounts document afterwards.
-const admin = require("firebase-admin");
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const imapCrypto = require("../imapCrypto");
 
 const OTP_TTL_MS = 24 * 60 * 60 * 1000;
 const apply = process.argv.includes("--apply");
 const deleteLegacy = process.argv.includes("--delete-legacy");
 
-admin.initializeApp();
-const db = admin.firestore();
+initializeApp();
+const db = getFirestore();
 
 async function backfillOtpExpiry() {
     const snap = await db.collection("netflix_otps").get();
@@ -34,7 +35,7 @@ async function backfillOtpExpiry() {
     for (const doc of missing) {
         const receivedAt = doc.data().received_at;
         const base = receivedAt ? receivedAt.toMillis() : Date.now();
-        await doc.ref.update({ expiresAt: admin.firestore.Timestamp.fromMillis(base + OTP_TTL_MS) });
+        await doc.ref.update({ expiresAt: Timestamp.fromMillis(base + OTP_TTL_MS) });
     }
     console.log(`  set expiresAt on ${missing.length} documents`);
 }

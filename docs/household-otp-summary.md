@@ -21,7 +21,7 @@ Cloud Functions (Firebase):                                  │      │ trigge
 | Web | Next.js 16.4, React 19.3, HeroUI 3, Tailwind CSS 4, framer-motion |
 | Login | next-auth (username + password, sesi JWT), 2FA TOTP opsional |
 | Database | Firestore, hanya diakses dari server lewat Admin SDK (`firestore.rules` menolak akses browser) |
-| Pembaca email | Cloud Functions (Node 20), imapflow + mailparser, parser per layanan di `functions/parsers/` |
+| Pembaca email | Cloud Functions (Node 22, firebase-functions 7, firebase-admin 14), imapflow + mailparser, parser per layanan di `functions/parsers/` |
 | Tooling | ESLint 10, TypeScript 6.0, `node:test`, Playwright, Firestore emulator, GitHub Actions |
 
 ## Fitur
@@ -115,4 +115,3 @@ GitHub Actions (`.github/workflows/ci.yml`) menjalankan semua ini di setiap PR:
 ## Yang belum dikerjakan
 - **TypeScript 7:** diblokir oleh `typescript-eslint`, yang baru mendukung `< 6.1`. Lihat README.
 - **ESLint 10:** dipasang lewat `overrides`, karena plugin bawaan `eslint-config-next` belum mencantumkan ESLint 10. Hapus override itu setelah mereka mendukungnya.
-- **Dependabot:** 8 PR lama masih terbuka (sebagian kemungkinan sudah tidak relevan setelah update library).
