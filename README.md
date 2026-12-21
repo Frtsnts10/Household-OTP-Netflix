@@ -46,13 +46,8 @@ IMAP_ENCRYPTION_KEY="..."
 FIREBASE_CLIENT_EMAIL="..."
 FIREBASE_PRIVATE_KEY="..."
 
-# Firebase Client Configuration (Didapat dari Project Settings -> Web App)
-NEXT_PUBLIC_FIREBASE_API_KEY="..."
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN="..."
+# Project ID Firebase (dipakai Firebase Admin). Variabel NEXT_PUBLIC_FIREBASE_* lain tidak dipakai lagi.
 NEXT_PUBLIC_FIREBASE_PROJECT_ID="..."
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET="..."
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID="..."
-NEXT_PUBLIC_FIREBASE_APP_ID="..."
 ```
 
 #### Setup Firebase CLI & Deploy Backend
