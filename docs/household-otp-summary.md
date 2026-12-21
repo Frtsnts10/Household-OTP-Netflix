@@ -18,7 +18,7 @@ Cloud Functions (Firebase):                                  │      │ trigge
 
 | Bagian | Teknologi |
 |---|---|
-| Web | Next.js 16.4, React 19.3, HeroUI 3, Tailwind CSS 4, framer-motion |
+| Web | Next.js 16.5, React 19.3, HeroUI 3, Tailwind CSS 4, framer-motion |
 | Login | next-auth (username + password, sesi JWT), 2FA TOTP opsional |
 | Database | Firestore, hanya diakses dari server lewat Admin SDK (`firestore.rules` menolak akses browser) |
 | Pembaca email | Cloud Functions (Node 22, firebase-functions 7, firebase-admin 14), imapflow + mailparser, parser per layanan di `functions/parsers/` |
@@ -82,7 +82,7 @@ Cloud Functions (Firebase):                                  │      │ trigge
 | `NEXTAUTH_URL` | Vercel | URL aplikasi |
 | `IMAP_ENCRYPTION_KEY` | Vercel **dan** secret Firebase Functions | nilai sama di keduanya; boleh `BARU,LAMA` saat rotasi kunci |
 | `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Vercel | service account Firebase Admin |
-| `NEXT_PUBLIC_FIREBASE_*` | Vercel | konfigurasi proyek Firebase |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Vercel | project ID Firebase (SDK client Firebase sudah dihapus; `NEXT_PUBLIC_FIREBASE_*` lain boleh dihapus) |
 | `TELEGRAM_API_BASE` | hanya untuk test | menimpa alamat API Telegram (dipakai test e2e) |
 
 `BACKEND_API_KEY` tidak dipakai lagi.
