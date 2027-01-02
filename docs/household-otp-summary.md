@@ -18,7 +18,7 @@ Cloud Functions (Firebase):                                  │      │ trigge
 
 | Bagian | Teknologi |
 |---|---|
-| Web | Next.js 16.5, React 19.3, HeroUI 3, Tailwind CSS 4, framer-motion |
+| Web | Next.js 16.5, React 19.3, Velune UI (komponen), Tailwind CSS 4 (layout), framer-motion |
 | Login | next-auth (username + password, sesi JWT), 2FA TOTP opsional |
 | Database | Firestore, hanya diakses dari server lewat Admin SDK (`firestore.rules` menolak akses browser) |
 | Pembaca email | Cloud Functions (Node 22, firebase-functions 7, firebase-admin 14), imapflow + mailparser, parser per layanan di `functions/parsers/` |

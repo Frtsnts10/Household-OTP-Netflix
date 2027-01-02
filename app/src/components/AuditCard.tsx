@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { FiActivity } from "react-icons/fi";
+import { Card } from "velune-ui";
 
 type Entry = { at: string; username: string | null; isOwner: boolean; action: "copy" | "open_link"; category: string; receiverEmail: string };
 
@@ -22,7 +23,7 @@ export function AuditCard() {
 
   if (!entries) return null;
   return (
-    <div className="bg-neutral-900/60 border border-white/10 backdrop-blur-xl shadow-lg rounded-2xl p-6">
+    <Card>
       <h2 className="text-xl font-bold text-white mb-2 flex items-center gap-2"><FiActivity className="text-red-500" /> Riwayat Akses OTP</h2>
       <p className="text-xs text-neutral-400 mb-4">Siapa yang menyalin kode atau membuka link verifikasi dari email Anda (50 terakhir, disimpan 90 hari).</p>
       {entries.length === 0 ? (
@@ -41,6 +42,6 @@ export function AuditCard() {
           ))}
         </ul>
       )}
-    </div>
+    </Card>
   );
 }

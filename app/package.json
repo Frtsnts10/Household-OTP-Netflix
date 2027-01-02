@@ -12,8 +12,6 @@
     "test:e2e": "npx --yes firebase-tools@14 emulators:exec --only firestore --project demo-test \"node tests/e2e/run.mjs\""
   },
   "dependencies": {
-    "@heroui/react": "^3.2.8",
-    "@heroui/styles": "^3.2.8",
     "@tailwindcss/postcss": "^4.3.5",
     "bcryptjs": "^3.0.3",
     "date-fns": "^4.4.0",
@@ -27,7 +25,8 @@
     "react-dom": "19.3.1",
     "react-icons": "^5.6.0",
     "speakeasy": "^2.0.0",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "velune-ui": "^0.14.1"
   },
   "devDependencies": {
     "@types/imapflow": "^1.0.23",

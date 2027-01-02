@@ -184,10 +184,12 @@ test("profile: deleting an email asks for confirmation", async () => {
 
 test("2FA: enable through the modal, then log in with a code", async () => {
     await page.getByRole("button", { name: "Aktifkan 2FA" }).click();
-    await page.getByRole("dialog").waitFor();
+    // By name: the previous test's dialog may still be fading out.
+    const dialog = page.getByRole("dialog", { name: "Konfigurasi 2FA" });
+    await dialog.waitFor();
     const secret = (await db.collection("householdotp_users").doc(userId).get()).data().two_factor_secret;
     page.once("dialog", d => d.accept());
-    await page.getByRole("dialog").getByRole("textbox").fill(speakeasy.totp({ secret, encoding: "base32" }));
+    await dialog.getByRole("textbox").fill(speakeasy.totp({ secret, encoding: "base32" }));
     await page.waitForSelector("text=2FA Aktif");
     assert.equal((await db.collection("householdotp_users").doc(userId).get()).data().two_factor_enabled, true);
 

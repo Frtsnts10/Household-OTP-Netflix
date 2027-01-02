@@ -5,9 +5,9 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
-import { FiLock, FiUser, FiShield } from "react-icons/fi";
+import { FiShield } from "react-icons/fi";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@heroui/react";
+import { Button, Card } from "velune-ui";
 import { FormField } from "@/components";
 import Link from "next/link";
 
@@ -77,8 +77,8 @@ function LoginContent() {
           )}
         </div>
 
-        <div className="bg-neutral-900/60 border border-white/10 backdrop-blur-xl shadow-lg rounded-2xl overflow-hidden relative">
-          <div className="p-8">
+        <Card size="lg" className="overflow-hidden relative">
+          <div>
             <form onSubmit={handleLogin} className="flex flex-col gap-6">
               
               <AnimatePresence mode="wait">
@@ -96,7 +96,6 @@ function LoginContent() {
                       label="Username"
                       placeholder="Masukkan username"
                       autoComplete="username"
-                      icon={<FiUser className="shrink-0" />}
                       value={username}
                       onChange={setUsername}
                     />
@@ -107,7 +106,6 @@ function LoginContent() {
                       label="Password"
                       placeholder="Masukkan password"
                       autoComplete="current-password"
-                      icon={<FiLock className="shrink-0" />}
                       value={password}
                       onChange={setPassword}
                     />
@@ -129,10 +127,9 @@ function LoginContent() {
                       autoFocus
                       isRequired
                       label="Kode 2FA"
-                      placeholder="Contoh: 123456"
+                      placeholder="123456"
                       autoComplete="one-time-code"
                       maxLength={6}
-                      icon={<FiShield className="shrink-0" />}
                       value={twoFactorToken}
                       onChange={(val) => {
                         setTwoFactorToken(val);
@@ -140,7 +137,7 @@ function LoginContent() {
                           handleLogin(undefined, val);
                         }
                       }}
-                      inputClassName="text-center tracking-[0.5em] font-mono"
+                      className="[&_input]:text-center [&_input]:tracking-[0.5em] [&_input]:font-mono"
                     />
                   </motion.div>
                 )}
@@ -150,11 +147,13 @@ function LoginContent() {
                 <p className="text-red-500 text-sm text-center font-medium">{error}</p>
               )}
 
-              <Button 
-                type="submit" 
-                variant="danger"
-                isPending={isLoading}
-                className="w-full font-semibold shadow-lg shadow-red-500/20 mt-2 h-12 rounded-xl"
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                fullWidth
+                loading={isLoading}
+                className="mt-2"
               >
                 {isLoading ? "Memproses..." : show2FA ? "Verifikasi" : "Masuk"}
               </Button>
@@ -168,7 +167,7 @@ function LoginContent() {
               )}
             </form>
           </div>
-        </div>
+        </Card>
       </motion.div>
     </div>
   );

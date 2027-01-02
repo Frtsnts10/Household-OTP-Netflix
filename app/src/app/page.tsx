@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiMail, FiClock, FiLogOut, FiUser, FiCopy, FiCheck, FiAlertTriangle, FiRefreshCw } from "react-icons/fi";
+import { FiClock, FiLogOut, FiUser, FiCopy, FiCheck, FiRefreshCw } from "react-icons/fi";
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
-import { Button } from "@heroui/react";
+import { Alert, Badge, Button, Card, EmptyState, IconButton, LinkButton, Skeleton } from "velune-ui";
 import { needsAttention } from "@/components";
 import type { EmailHealth } from "@/lib/emailHealth";
 
@@ -177,17 +177,11 @@ export default function Home() {
       <div className="w-full max-w-[1400px]">
         {/* Header Section */}
         <div className="flex justify-end gap-3 w-full mb-8 relative z-50">
-          <Link href="/profile">
-            <Button variant="ghost" className="rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-medium text-sm">
-              <FiUser /> Profil
-            </Button>
-          </Link>
-          <Button 
-            variant="ghost"
-            onPress={() => signOut({ callbackUrl: "/login" })}
-            className="rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-500 font-medium text-sm"
-          >
-            <FiLogOut /> Keluar
+          <LinkButton as={Link} href="/profile" size="sm" leftIcon={<FiUser />}>
+            Profil
+          </LinkButton>
+          <Button size="sm" variant="ghost" leftIcon={<FiLogOut />} onClick={() => signOut({ callbackUrl: "/login" })} className="text-red-500">
+            Keluar
           </Button>
         </div>
 
@@ -211,33 +205,31 @@ export default function Home() {
         )}
 
         {troubledEmails.length > 0 && (
-          <div role="alert" className="mb-8 mx-auto max-w-2xl flex items-start gap-3 bg-red-500/10 border border-red-500/30 text-red-200 rounded-2xl p-4 text-sm">
-            <FiAlertTriangle className="text-red-500 text-lg shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-red-300">
-                {troubledEmails.length === 1 ? "1 email bermasalah" : `${troubledEmails.length} email bermasalah`}: OTP dari email ini tidak tertangkap.
-              </p>
-              <ul className="mt-1 text-red-200/80">
+          <div className="mb-8 mx-auto max-w-2xl text-sm">
+            <Alert
+              tone="danger"
+              title={`${troubledEmails.length} email bermasalah: OTP dari email ini tidak tertangkap.`}
+            >
+              <ul className="mt-1">
                 {troubledEmails.map(e => (
                   <li key={e.id}>
                     <span className="font-mono">{e.email}</span>: {e.syncStatus === "auth_error" ? "login gagal, perbarui App Password" : "gagal terhubung ke server email"}
                   </li>
                 ))}
               </ul>
-              <Link href="/profile" className="inline-block mt-2 font-semibold text-red-400 hover:text-red-300 underline">Buka Profil</Link>
-            </div>
+              <Link href="/profile" className="inline-block mt-2 font-semibold underline">Buka Profil</Link>
+            </Alert>
           </div>
         )}
 
         <div className="flex flex-col items-center gap-2 mb-6">
           <Button
-            variant="secondary"
-            onPress={handleSyncNow}
-            isPending={syncing}
-            isDisabled={syncCooldown > 0}
-            className="rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-medium text-sm"
+            size="sm"
+            onClick={handleSyncNow}
+            loading={syncing}
+            disabled={syncCooldown > 0}
+            leftIcon={<FiRefreshCw />}
           >
-            {!syncing && <FiRefreshCw />}
             {syncing ? "Memeriksa inbox..." : syncCooldown > 0 ? `Cek lagi dalam ${syncCooldown} dtk` : "Cek Sekarang"}
           </Button>
           {syncMessage && <p role="status" className="text-xs text-neutral-400">{syncMessage}</p>}
@@ -245,22 +237,19 @@ export default function Home() {
 
         {/* Navigation Tabs */}
         <div className="flex justify-center mb-10 w-full px-2">
-          <div className="flex flex-wrap justify-center bg-neutral-900/80 backdrop-blur-xl border border-white/10 p-1.5 shadow-2xl rounded-2xl md:rounded-full gap-1 w-full md:w-auto">
+          <Card size="sm" className="flex flex-wrap justify-center p-1.5 rounded-2xl md:rounded-full gap-1 w-full md:w-auto">
             {visibleCategories.map((cat) => (
               <Button
                 key={cat}
-                variant="ghost"
-                onPress={() => setSelectedTab(cat)}
-                className={`rounded-full px-4 h-10 md:h-12 font-semibold tracking-wide transition-all duration-300 ${
-                  activeTab === cat
-                    ? "bg-linear-to-r from-red-600 to-red-700 shadow-red-500/20 text-white shadow-lg"
-                    : "bg-transparent text-neutral-400 hover:text-white hover:bg-white/5"
-                }`}
+                variant={activeTab === cat ? "primary" : "ghost"}
+                aria-pressed={activeTab === cat}
+                onClick={() => setSelectedTab(cat)}
+                className={activeTab === cat ? "" : "text-neutral-400 hover:text-white"}
               >
                 {cat}
               </Button>
             ))}
-          </div>
+          </Card>
         </div>
 
         {/* Content Grid */}
@@ -268,25 +257,25 @@ export default function Home() {
           {isLoading ? (
             // Elegant Skeleton Loader
             [1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="bg-neutral-900/40 border border-white/5 backdrop-blur-md rounded-2xl p-6 flex flex-col gap-6">
+              <Card key={i} className="flex flex-col gap-6">
                 <div className="flex justify-between items-center">
-                  <div className="w-24 h-7 rounded-full bg-neutral-800 animate-pulse" />
-                  <div className="w-20 h-4 rounded-lg bg-neutral-800 animate-pulse" />
+                  <Skeleton width={96} height={28} />
+                  <Skeleton width={80} height={16} />
                 </div>
-                <div className="w-full h-16 rounded-2xl bg-neutral-800 animate-pulse" />
-              </div>
+                <Skeleton height={64} />
+              </Card>
             ))
           ) : otps.length === 0 ? (
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="col-span-full flex flex-col items-center justify-center py-32 text-neutral-500"
+              className="col-span-full py-32"
             >
-              <div className="bg-neutral-900/50 p-6 rounded-full border border-white/5 mb-6">
-                <FiMail className="w-12 h-12 opacity-50" />
-              </div>
-              <p className="text-xl font-medium text-neutral-400">Belum ada OTP yang diterima</p>
-              <p className="text-sm text-neutral-600 mt-2">Sistem akan memperbarui secara otomatis saat ada email masuk.</p>
+              <EmptyState
+                size="lg"
+                title="Belum ada OTP yang diterima"
+                description="Sistem akan memperbarui secara otomatis saat ada email masuk."
+              />
             </motion.div>
           ) : (
             <AnimatePresence mode="popLayout">
@@ -309,8 +298,8 @@ export default function Home() {
                   }}
                   className="w-full max-w-sm mx-auto sm:max-w-none"
                 >
-                  <div 
-                    className={`bg-neutral-900/60 border border-white/5 transition-all duration-300 backdrop-blur-xl rounded-2xl p-6 relative overflow-hidden ${isExpired ? 'opacity-60 grayscale hover:opacity-100' : 'hover:border-red-500/30 group hover:shadow-[0_8px_30px_rgb(220,38,38,0.12)] shadow-md'}`}
+                  <Card
+                    className={`group transition-all duration-300 relative overflow-hidden ${isExpired ? 'opacity-60 grayscale hover:opacity-100' : 'hover:border-red-500/30'}`}
                   >
                     <div className="flex justify-between items-start mb-6">
                       <div className={`px-3 py-1.5 text-xs font-semibold tracking-wide rounded-full border border-white/5 bg-neutral-800/50 flex items-center gap-2 ${
@@ -325,9 +314,9 @@ export default function Home() {
                       </div>
                       <div className="flex flex-col items-end gap-1.5 text-neutral-500 text-xs font-medium">
                         {isExpired ? (
-                          <span className="text-neutral-500 font-bold text-[10px] uppercase border border-neutral-700 px-1.5 py-0.5 rounded-sm">Kedaluwarsa</span>
+                          <Badge size="sm" variant="outline" uppercase>Kedaluwarsa</Badge>
                         ) : (
-                          <span className="text-green-500/80 font-bold text-[10px] uppercase border border-green-500/30 px-1.5 py-0.5 rounded-sm bg-green-500/10">Aktif</span>
+                          <Badge size="sm" tone="success" uppercase>Aktif</Badge>
                         )}
                         <div className="flex items-center text-[11px]">
                           <FiClock className="mr-1.5 opacity-70" />
@@ -353,22 +342,21 @@ export default function Home() {
                           <span className={`font-mono font-bold bg-clip-text text-transparent bg-linear-to-br from-white to-neutral-400 text-center transition-all ${copiedId === otp.id ? 'scale-95 opacity-80' : ''} ${otp.otp_code.length > 8 ? 'text-lg md:text-xl tracking-wide break-all' : 'text-3xl tracking-[0.2em]'}`}>
                             {otp.otp_code}
                           </span>
-                          <Button
-                            isIconOnly
-                            variant="ghost"
-                            aria-label="Salin Kode"
-                            onPress={() => handleCopy(otp.id, otp.otp_code)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-xl bg-neutral-800/90 hover:bg-neutral-700 backdrop-blur-md border border-white/10 text-neutral-300 opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-xl"
+                          <IconButton
+                            size="sm"
+                            label="Salin Kode"
+                            onClick={() => handleCopy(otp.id, otp.otp_code)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                           >
                             {copiedId === otp.id ? <FiCheck className="text-green-500 w-4 h-4" /> : <FiCopy className="w-4 h-4" />}
-                          </Button>
+                          </IconButton>
                         </>
                       )}
                     </div>
                     <div className="mt-4 text-center">
                       <p className="text-xs text-neutral-600 font-mono select-all truncate px-2">{otp.receiver_email}</p>
                     </div>
-                  </div>
+                  </Card>
                 </motion.div>
               )})}
             </AnimatePresence>

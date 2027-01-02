@@ -1,14 +1,18 @@
 @import "tailwindcss";
-/* HeroUI 3 styles; must come after tailwindcss. Dark theme follows <html class="dark">. */
-@import "@heroui/styles";
-/* Same as darkMode: "class" in the old tailwind.config.ts. */
-@custom-variant dark (&:is(.dark *));
+/* Velune UI in a layer, so Tailwind utilities on its components (w-full, self-end...) still win. */
+@import "velune-ui/styles.css" layer(components);
 
-/* HeroUI's accent (selected checkboxes, focus rings) in the app's red (red-600). */
-.dark,
-[data-theme="dark"] {
-  --accent: oklch(0.577 0.245 27.325);
-  --accent-foreground: oklch(0.985 0 0);
+/* The app is always dark (<html data-theme="dark">), with Netflix red as Velune's accent. */
+:root[data-theme="dark"] {
+  --velune-bg: #0a0a0a;
+  --velune-accent: #dc2626;
+  --velune-accent-2: #b91c1c;
+  --velune-on-accent: #fff;
+  --velune-danger: #dc2626;
+  --velune-on-danger: #fff;
+  --velune-glass: rgb(23 23 23 / 0.6);
+  --velune-pop: rgb(24 24 27 / 0.95);
+  --velune-rim: rgb(255 255 255 / 0.1);
 }
 
 /* Tailwind 3 defaults that Tailwind 4 changed, kept so the UI looks the same:
@@ -28,7 +32,8 @@
 }
 
 body {
-  @apply bg-background text-foreground;
+  background: var(--velune-bg);
+  color: var(--velune-text);
 }
 
 /* Sembunyikan scrollbar di semua sisi untuk semua elemen */
