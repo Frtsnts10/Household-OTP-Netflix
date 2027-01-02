@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Card, Checkbox } from "velune-ui";
-import { FiSend, FiSave, FiTrash2 } from "react-icons/fi";
+import { Button, Card, Checkbox, Icon } from "velune-ui";
 import { FormField } from "./FormField";
 
 const CATEGORIES = ["Household", "Login", "Verifikasi", "Ubah Email", "Reset Password"];
@@ -71,8 +70,8 @@ export function TelegramCard() {
 
   return (
     <Card>
-      <h2 className="text-xl font-bold text-white mb-2 flex items-center gap-2"><FiSend className="text-red-500" /> Notifikasi Telegram</h2>
-      <p className="text-xs text-neutral-400 mb-4">
+      <h2 className="text-xl font-bold text-ink mb-2 flex items-center gap-2"><span className="text-accent"><Icon name="telegram" /></span> Notifikasi Telegram</h2>
+      <p className="text-xs text-muted mb-4">
         Kirim OTP baru langsung ke chat atau grup Telegram keluarga. Buat bot lewat <span className="font-mono">@BotFather</span>, tambahkan bot ke grup, lalu isi token bot dan Chat ID grup. {settings.configured ? "Status: aktif." : "Status: belum aktif."}
       </p>
       <div className="flex flex-col gap-4">
@@ -95,11 +94,11 @@ export function TelegramCard() {
             />
           ))}
         </div>
-        {error && <p className="text-red-500 text-xs font-medium">{error}</p>}
-        {message && <p role="status" className="text-green-500 text-xs font-medium">{message}</p>}
+        {error && <p className="text-danger text-xs font-medium">{error}</p>}
+        {message && <p role="status" className="text-success text-xs font-medium">{message}</p>}
         <div className="flex gap-2 justify-end">
           {settings.configured && (
-            <Button variant="ghost" loading={busy} leftIcon={<FiTrash2 />} onClick={remove}>
+            <Button variant="ghost" loading={busy} leftIcon={<Icon name="trash" />} onClick={remove}>
               Matikan
             </Button>
           )}
@@ -108,7 +107,7 @@ export function TelegramCard() {
             loading={busy}
             disabled={!chatId.trim() || categories.length === 0 || (!settings.configured && !botToken.trim())}
             onClick={save}
-            leftIcon={<FiSave />}
+            leftIcon={<Icon name="save" />}
           >
             Simpan & kirim pesan uji
           </Button>

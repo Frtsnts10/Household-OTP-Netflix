@@ -5,9 +5,7 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
-import { FiShield } from "react-icons/fi";
-import { motion, AnimatePresence } from "framer-motion";
-import { Button, Card } from "velune-ui";
+import { Alert, Button, Card, Icon } from "velune-ui";
 import { FormField } from "@/components";
 import Link from "next/link";
 
@@ -58,38 +56,27 @@ function LoginContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4">
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md"
-      >
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-linear-to-r from-red-500 to-red-700 mb-2">
-            Netflix OTP Center
-          </h1>
-          <p className="text-neutral-400">Silakan masuk untuk melanjutkan</p>
-          {isRegistered && !show2FA && (
-            <p className="mt-2 text-green-500 text-sm font-medium">Pendaftaran berhasil! Silakan masuk.</p>
-          )}
-          {searchParams.get("inviteFailed") && !show2FA && (
-            <p className="mt-1 text-yellow-500 text-sm">Kode undangan gagal dipakai. Gabung lewat halaman Profil setelah masuk.</p>
-          )}
-        </div>
-
-        <Card size="lg" className="overflow-hidden relative">
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        <Card size="lg">
           <div>
+            <div className="mb-6">
+              <span className="mb-4 flex size-12 items-center justify-center rounded-xl bg-accent-soft text-accent"><Icon name="shield" size={24} /></span>
+              <h1 className="text-2xl font-extrabold tracking-tight mb-2">Masuk ke Household OTP</h1>
+              <p className="text-sm text-muted">
+                {show2FA ? "Akun Anda dilindungi 2FA. Masukkan 6 digit kode dari aplikasi Authenticator." : "Silakan masuk untuk melihat kode OTP."}
+              </p>
+              {isRegistered && !show2FA && (
+                <p className="mt-2 text-success text-sm font-medium">Pendaftaran berhasil! Silakan masuk.</p>
+              )}
+              {searchParams.get("inviteFailed") && !show2FA && (
+                <p className="mt-1 text-warning text-sm">Kode undangan gagal dipakai. Gabung lewat halaman Pengaturan setelah masuk.</p>
+              )}
+            </div>
             <form onSubmit={handleLogin} className="flex flex-col gap-6">
               
-              <AnimatePresence mode="wait">
                 {!show2FA ? (
-                  <motion.div
-                    key="step1"
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    className="flex flex-col gap-6"
-                  >
+                  <div className="flex flex-col gap-6">
                     <FormField
                       autoFocus
                       isRequired
@@ -109,19 +96,9 @@ function LoginContent() {
                       value={password}
                       onChange={setPassword}
                     />
-                  </motion.div>
+                  </div>
                 ) : (
-                  <motion.div
-                    key="step2"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 20 }}
-                    className="flex flex-col gap-6"
-                  >
-                    <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 text-center mb-2">
-                      <FiShield className="text-4xl text-red-500 mx-auto mb-2" />
-                      <p className="text-sm text-red-200">Akun Anda dilindungi oleh 2FA. Masukkan 6-digit kode dari aplikasi Authenticator.</p>
-                    </div>
+                  <div className="flex flex-col gap-6">
 
                     <FormField
                       autoFocus
@@ -139,12 +116,11 @@ function LoginContent() {
                       }}
                       className="[&_input]:text-center [&_input]:tracking-[0.5em] [&_input]:font-mono"
                     />
-                  </motion.div>
+                  </div>
                 )}
-              </AnimatePresence>
 
               {error && (
-                <p className="text-red-500 text-sm text-center font-medium">{error}</p>
+                <div className="text-sm [&>.vl-alert]:bg-danger/5 [&>.vl-alert]:border-danger/25"><Alert tone="danger" title={error} /></div>
               )}
 
               <Button
@@ -160,22 +136,22 @@ function LoginContent() {
 
               {!show2FA && (
                 <div className="text-center mt-4">
-                  <Link href="/register" className="text-sm text-neutral-400 hover:text-white transition-colors">
-                    Belum punya akun? <span className="text-red-500 hover:underline">Daftar di sini</span>
+                  <Link href="/register" className="text-sm text-muted hover:text-ink transition-colors">
+                    Belum punya akun? <span className="font-semibold text-accent hover:underline">Daftar di sini</span>
                   </Link>
                 </div>
               )}
             </form>
           </div>
         </Card>
-      </motion.div>
+      </div>
     </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0a0a0a]" />}>
+    <Suspense fallback={<div className="min-h-screen" />}>
       <LoginContent />
     </Suspense>
   );

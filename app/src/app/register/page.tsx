@@ -2,14 +2,13 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
 import { Button, Card } from "velune-ui";
 import { FormField } from "@/components";
 import Link from "next/link";
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0a0a0a]" />}>
+    <Suspense fallback={<div className="min-h-screen" />}>
       <RegisterContent />
     </Suspense>
   );
@@ -77,17 +76,13 @@ function RegisterContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4 py-12">
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md"
-      >
+    <div className="min-h-screen flex items-center justify-center p-4 py-12">
+      <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-linear-to-r from-red-500 to-red-700 mb-2">
+          <h1 className="text-2xl font-extrabold tracking-tight mb-2">
             Pendaftaran Akun
           </h1>
-          <p className="text-neutral-400">Buat akun untuk mengelola email Anda sendiri</p>
+          <p className="text-muted">Buat akun untuk mengelola email Anda sendiri</p>
         </div>
 
         <Card size="lg">
@@ -153,7 +148,7 @@ function RegisterContent() {
               />
 
               {error && (
-                <p className="text-red-500 text-sm text-center font-medium">{error}</p>
+                <p className="text-danger text-sm text-center font-medium">{error}</p>
               )}
 
               <Button
@@ -168,14 +163,14 @@ function RegisterContent() {
               </Button>
 
               <div className="text-center mt-4">
-                <Link href="/login" className="text-sm text-neutral-400 hover:text-white transition-colors">
-                  Sudah punya akun? <span className="text-red-500 hover:underline">Masuk di sini</span>
+                <Link href="/login" className="text-sm text-muted hover:text-ink transition-colors">
+                  Sudah punya akun? <span className="font-semibold text-accent hover:underline">Masuk di sini</span>
                 </Link>
               </div>
             </form>
           </div>
         </Card>
-      </motion.div>
+      </div>
     </div>
   );
 }

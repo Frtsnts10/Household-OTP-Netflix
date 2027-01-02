@@ -41,12 +41,22 @@ export async function GET(req: NextRequest) {
                 if (scope.categories && !scope.categories.includes(data.category)) continue;
                 const fields = { ...data };
                 delete fields.expiresAt;
-                otps.push({ id: doc.id, ...fields, received_at: data.received_at?.toDate()?.toISOString() ?? null });
+                otps.push({
+                    id: doc.id, ...fields,
+                    received_at: data.received_at?.toDate()?.toISOString() ?? null,
+                    expires_at: data.expiresAt?.toDate()?.toISOString() ?? null,
+                    receiver_email: scope.isMember ? maskEmail(data.receiver_email) : data.receiver_email,
+                });
             }
         }
         otps.sort((a, b) => (b.received_at ?? "").localeCompare(a.received_at ?? ""));
         return NextResponse.json({ message: "success", data: otps.slice(0, MAX_OTPS) });
     } catch (e) { return NextResponse.json({ error: errorMessage(e) }, { status: 500 }); }
+}
+
+// Household members see whose inbox a code came from, not the full address: b***@gmail.com.
+function maskEmail(email: string) {
+    return email.replace(/^(.).*(?=@)/, "$1***");
 }
 
 // OTPs for some inboxes, only those received after `since` when given. That narrower

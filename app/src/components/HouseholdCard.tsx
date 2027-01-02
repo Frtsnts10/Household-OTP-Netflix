@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Checkbox, IconButton } from "velune-ui";
-import { FiHome, FiCopy, FiCheck, FiTrash2, FiUserPlus, FiLogOut, FiSave } from "react-icons/fi";
+import { Button, Card, Checkbox, Icon, IconButton } from "velune-ui";
 import { FormField } from "./FormField";
 
 export type HouseholdInfo = {
@@ -57,47 +56,47 @@ export function HouseholdCard({ household, onChange }: { household: HouseholdInf
 
   return (
     <Card>
-      <h2 className="text-xl font-bold text-white mb-2 flex items-center gap-2"><FiHome className="text-red-500" /> Rumah Tangga</h2>
+      <h2 className="text-xl font-bold text-ink mb-2 flex items-center gap-2"><span className="text-accent"><Icon name="home" /></span> Rumah Tangga</h2>
 
       {household.role === "member" ? (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-neutral-300">
-            Anda anggota rumah tangga <span className="font-semibold text-white">{household.ownerUsername}</span>.
-            Anda bisa melihat OTP kategori <span className="text-white">{household.categories.join(", ")}</span> dari email miliknya, tanpa bisa mengubah apa pun.
+          <p className="text-sm text-ink">
+            Anda anggota rumah tangga <span className="font-semibold text-ink">{household.ownerUsername}</span>.
+            Anda bisa melihat OTP kategori <span className="text-ink">{household.categories.join(", ")}</span> dari email miliknya, tanpa bisa mengubah apa pun.
           </p>
-          <Button variant="outline" loading={busy} leftIcon={<FiLogOut />} onClick={() => run(() => send("/api/household/leave", "POST"))} className="self-start">
+          <Button variant="outline" loading={busy} leftIcon={<Icon name="logout" />} onClick={() => run(() => send("/api/household/leave", "POST"))} className="self-start">
             Keluar dari rumah tangga
           </Button>
         </div>
       ) : (
         <div className="flex flex-col gap-6">
-          <p className="text-xs text-neutral-400">
+          <p className="text-xs text-muted">
             Undang anggota keluarga agar mereka bisa melihat OTP dari email Anda dengan akun sendiri, tanpa tahu password Anda. Anggota hanya bisa membaca OTP.
           </p>
 
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-white">Kode undangan</h3>
-              <Button size="sm" variant="primary" loading={busy} leftIcon={<FiUserPlus />} onClick={() => run(() => send("/api/household/invites", "POST"))}>
+              <h3 className="text-sm font-semibold text-ink">Kode undangan</h3>
+              <Button size="sm" variant="primary" loading={busy} leftIcon={<Icon name="userPlus" />} onClick={() => run(() => send("/api/household/invites", "POST"))}>
                 Buat kode
               </Button>
             </div>
             {household.invites.length === 0 ? (
-              <p className="text-xs text-neutral-500 italic">Belum ada kode aktif.</p>
+              <p className="text-xs text-muted italic">Belum ada kode aktif.</p>
             ) : (
               <ul className="space-y-2">
                 {household.invites.map(invite => (
-                  <li key={invite.code} className="flex items-center justify-between gap-2 bg-[#050505] border border-white/5 p-3 rounded-xl">
+                  <li key={invite.code} className="flex items-center justify-between gap-2 bg-canvas border border-line p-3 rounded-xl">
                     <div className="min-w-0">
-                      <p className="font-mono text-white tracking-widest">{invite.code}</p>
-                      <p className="text-[10px] text-neutral-500">Sekali pakai, berlaku sampai {new Date(invite.expiresAt).toLocaleDateString("id-ID")}</p>
+                      <p className="font-mono text-ink tracking-widest">{invite.code}</p>
+                      <p className="text-[10px] text-muted">Sekali pakai, berlaku sampai {new Date(invite.expiresAt).toLocaleDateString("id-ID")}</p>
                     </div>
                     <div className="flex gap-1 shrink-0">
                       <IconButton size="sm" variant="ghost" label="Salin link undangan" onClick={() => copyLink(invite.code)}>
-                        {copied === invite.code ? <FiCheck className="text-green-500" /> : <FiCopy />}
+                        {copied === invite.code ? <span className="text-success"><Icon name="check" /></span> : <Icon name="copy" />}
                       </IconButton>
-                      <IconButton size="sm" variant="ghost" label="Batalkan kode" onClick={() => run(() => send(`/api/household/invites/${invite.code}`, "DELETE"))} className="hover:text-red-500">
-                        <FiTrash2 />
+                      <IconButton size="sm" variant="ghost" label="Batalkan kode" onClick={() => run(() => send(`/api/household/invites/${invite.code}`, "DELETE"))} className="hover:text-danger">
+                        <Icon name="trash" />
                       </IconButton>
                     </div>
                   </li>
@@ -107,15 +106,15 @@ export function HouseholdCard({ household, onChange }: { household: HouseholdInf
           </div>
 
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-white">Anggota</h3>
+            <h3 className="text-sm font-semibold text-ink">Anggota</h3>
             {(household.members ?? []).length === 0 ? (
-              <p className="text-xs text-neutral-500 italic">Belum ada anggota.</p>
+              <p className="text-xs text-muted italic">Belum ada anggota.</p>
             ) : (
               <ul className="space-y-2">
                 {household.members!.map(member => (
-                  <li key={member.id} className="flex items-center justify-between bg-[#050505] border border-white/5 p-3 rounded-xl">
-                    <p className="text-sm text-neutral-200">{member.name || member.username} <span className="text-neutral-500">@{member.username}</span></p>
-                    <Button size="sm" variant="ghost" aria-label={`Keluarkan ${member.username}`} leftIcon={<FiTrash2 />} onClick={() => run(() => send(`/api/household/members/${member.id}`, "DELETE"))} className="hover:text-red-500">
+                  <li key={member.id} className="flex items-center justify-between bg-canvas border border-line p-3 rounded-xl">
+                    <p className="text-sm text-ink">{member.name || member.username} <span className="text-muted">@{member.username}</span></p>
+                    <Button size="sm" variant="ghost" aria-label={`Keluarkan ${member.username}`} leftIcon={<Icon name="trash" />} onClick={() => run(() => send(`/api/household/members/${member.id}`, "DELETE"))} className="hover:text-danger">
                       Keluarkan
                     </Button>
                   </li>
@@ -125,7 +124,7 @@ export function HouseholdCard({ household, onChange }: { household: HouseholdInf
           </div>
 
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-white">Kategori yang boleh dilihat anggota</h3>
+            <h3 className="text-sm font-semibold text-ink">Kategori yang boleh dilihat anggota</h3>
             <div role="group" aria-label="Kategori untuk anggota" className="flex flex-wrap gap-3">
               {SHAREABLE_CATEGORIES.map(cat => (
                 <Checkbox
@@ -136,15 +135,15 @@ export function HouseholdCard({ household, onChange }: { household: HouseholdInf
                 />
               ))}
             </div>
-            <Button size="sm" loading={busy} disabled={categories.length === 0} leftIcon={<FiSave />} onClick={() => run(() => send("/api/household/settings", "PUT", { memberCategories: categories }))} className="self-end">
+            <Button size="sm" loading={busy} disabled={categories.length === 0} leftIcon={<Icon name="save" />} onClick={() => run(() => send("/api/household/settings", "PUT", { memberCategories: categories }))} className="self-end">
               Simpan kategori anggota
             </Button>
           </div>
 
           {household.role === "none" && (
-            <div className="flex flex-col gap-3 pt-4 border-t border-white/5">
-              <h3 className="text-sm font-semibold text-white">Gabung ke rumah tangga lain</h3>
-              <p className="text-xs text-neutral-500">Punya kode undangan? Masukkan di sini. Email IMAP Anda harus dihapus dulu.</p>
+            <div className="flex flex-col gap-3 pt-4 border-t border-line">
+              <h3 className="text-sm font-semibold text-ink">Gabung ke rumah tangga lain</h3>
+              <p className="text-xs text-muted">Punya kode undangan? Masukkan di sini. Email IMAP Anda harus dihapus dulu.</p>
               <div className="flex gap-2">
                 <FormField compact label="Kode undangan" placeholder="KODE UNDANGAN" autoComplete="off" value={joinCode} onChange={setJoinCode} className="flex-1 [&_input]:font-mono [&_input]:uppercase" />
                 <Button variant="primary" loading={busy} disabled={!joinCode.trim()} onClick={() => run(async () => { await send("/api/household/join", "POST", { code: joinCode }); setJoinCode(""); })} className="self-end">
@@ -156,7 +155,7 @@ export function HouseholdCard({ household, onChange }: { household: HouseholdInf
         </div>
       )}
 
-      {error && <p role="status" className="text-red-500 text-xs font-medium mt-4">{error}</p>}
+      {error && <p role="status" className="text-danger text-xs font-medium mt-4">{error}</p>}
     </Card>
   );
 }

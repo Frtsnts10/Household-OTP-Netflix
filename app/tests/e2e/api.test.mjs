@@ -47,6 +47,7 @@ test("otps: own only, newest first, category filter, expired hidden", async () =
     const all = await call("/api/otps", { as: A });
     assert.deepEqual(all.json.data.map(o => o.otp_code), ["2222", "1111"]);
     assert.ok(!("expiresAt" in all.json.data[0]), "raw Timestamp not returned");
+    assert.ok(Date.parse(all.json.data[0].expires_at) > Date.now());
     assert.deepEqual((await call("/api/otps?category=Login", { as: A })).json.data.map(o => o.otp_code), ["1111"]);
 });
 

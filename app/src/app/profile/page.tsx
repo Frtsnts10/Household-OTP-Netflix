@@ -3,11 +3,9 @@
 import { useState, useEffect } from "react";
 import type { Session } from "next-auth";
 import { useSession, signOut } from "next-auth/react";
-import { FiArrowLeft, FiSave, FiMail, FiTrash2, FiPlus, FiShield, FiCheckCircle, FiKey } from "react-icons/fi";
-import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import { Button, Card, Checkbox, ConfirmDialog, IconButton, Modal } from "velune-ui";
+import { Button, Card, Checkbox, ConfirmDialog, Icon, IconButton, LinkButton, Modal, ThemeToggle } from "velune-ui";
 import { AuditCard, EmailStatus, FormField, HouseholdCard, TelegramCard, type HouseholdInfo } from "@/components";
 import type { EmailHealth } from "@/lib/emailHealth";
 
@@ -23,7 +21,7 @@ type EmailAccount = EmailHealth & {
 export default function ProfilePage() {
   const { data: session } = useSession();
   // The form starts from the session's values, so it renders only once the session exists.
-  if (!session?.user) return <div className="min-h-screen bg-[#0a0a0a]" />;
+  if (!session?.user) return <div className="min-h-screen" />;
   return <ProfileForm key={session.user.id} user={session.user} />;
 }
 
@@ -294,29 +292,26 @@ function ProfileForm({ user }: { user: Session["user"] }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4 py-12">
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-3xl flex flex-col gap-8"
-      >
+    <div className="min-h-screen flex justify-center px-4 py-6 md:py-10">
+      <div className="w-full max-w-3xl flex flex-col gap-8">
         <div>
-          <Link href="/" className="inline-flex items-center gap-2 text-neutral-400 hover:text-white transition-colors mb-6 text-sm">
-            <FiArrowLeft /> Kembali ke Dashboard
-          </Link>
+          <div className="flex items-center justify-between gap-3 mb-6">
+            <LinkButton as={Link} href="/" variant="ghost" leftIcon={<Icon name="arrowLeft" />} className="-ml-3">Dashboard</LinkButton>
+            <Button variant="ghost" leftIcon={<Icon name="logout" />} onClick={() => signOut({ callbackUrl: "/login" })}>Keluar</Button>
+          </div>
           
-          <div className="text-center">
-            <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-linear-to-r from-red-500 to-red-700 mb-2">
-              Pengaturan Sistem
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight mb-2">
+              Pengaturan
             </h1>
-            <p className="text-neutral-400">Kelola kredensial login dan email Netflix Anda</p>
+            <p className="text-muted">Kelola kredensial login dan email Netflix Anda</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Ubah Profil */}
           <Card>
-            <h2 className="text-xl font-bold text-white mb-6">Profil Login</h2>
+            <h2 className="text-xl font-bold text-ink mb-6">Profil Login</h2>
             <form onSubmit={handleUpdate} className="flex flex-col gap-4">
               <FormField
                 isRequired
@@ -336,15 +331,15 @@ function ProfileForm({ user }: { user: Session["user"] }) {
                 onChange={setPassword}
               />
 
-              {error && <p className="text-red-500 text-xs font-medium">{error}</p>}
-              {message && <p className="text-green-500 text-xs font-medium">{message}</p>}
+              {error && <p className="text-danger text-xs font-medium">{error}</p>}
+              {message && <p className="text-success text-xs font-medium">{message}</p>}
 
               <Button
                 type="submit"
                 size="lg"
                 fullWidth
                 loading={isLoading}
-                leftIcon={<FiSave />}
+                leftIcon={<Icon name="save" />}
                 className="mt-2"
               >
                 {isLoading ? "Menyimpan..." : "Simpan Profil"}
@@ -355,34 +350,34 @@ function ProfileForm({ user }: { user: Session["user"] }) {
           {/* Card Email (IMAP) */}
           {isMember ? (
             <Card>
-              <h2 className="text-xl font-bold text-white mb-2">Akun Email (IMAP)</h2>
-              <p className="text-sm text-neutral-400">Sebagai anggota rumah tangga, OTP diambil dari email pemilik akun. Anda tidak perlu menambah email sendiri.</p>
+              <h2 className="text-xl font-bold text-ink mb-2">Akun Email (IMAP)</h2>
+              <p className="text-sm text-muted">Sebagai anggota rumah tangga, OTP diambil dari email pemilik akun. Anda tidak perlu menambah email sendiri.</p>
             </Card>
           ) : (
           <Card>
-            <h2 className="text-xl font-bold text-white mb-2">Akun Email (IMAP)</h2>
-            <p className="text-xs text-neutral-400 mb-6">Tambahkan email yang akan dipantau secara otomatis untuk menangkap OTP Netflix.</p>
+            <h2 className="text-xl font-bold text-ink mb-2">Akun Email (IMAP)</h2>
+            <p className="text-xs text-muted mb-6">Tambahkan email yang akan dipantau secara otomatis untuk menangkap OTP Netflix.</p>
             
             <div className="mb-6">
               {emails.length === 0 ? (
-                <p className="text-xs text-neutral-500 italic text-center py-4">Belum ada email yang didaftarkan.</p>
+                <p className="text-xs text-muted italic text-center py-4">Belum ada email yang didaftarkan.</p>
               ) : (
                 <ul className="space-y-3">
                   {emails.map((email) => (
-                    <li key={email.id} className="flex justify-between items-start gap-2 bg-[#050505] border border-white/5 p-3 rounded-xl">
-                      <div className="flex items-start gap-3 text-sm text-neutral-300 min-w-0">
-                        <FiMail className="text-red-500 mt-1 shrink-0" />
+                    <li key={email.id} className="flex justify-between items-start gap-2 bg-canvas border border-line p-3 rounded-xl">
+                      <div className="flex items-start gap-3 text-sm text-ink min-w-0">
+                        <span className="text-muted mt-0.5 shrink-0"><Icon name="mail" /></span>
                         <div className="min-w-0">
                           <p className="font-mono break-all">{email.email}</p>
-                          <p className="text-[10px] text-neutral-600 font-mono">{email.imap_host || 'imap.gmail.com'}</p>
+                          <p className="text-[10px] text-muted font-mono">{email.imap_host || 'imap.gmail.com'}</p>
                           <EmailStatus health={email} />
                           {email.syncStatus === "auth_error" && (
                             <Button
                               size="sm"
                               variant="outline"
-                              leftIcon={<FiKey />}
+                              leftIcon={<Icon name="key" />}
                               onClick={() => { setEmailToUpdate(email); setUpdatedPassword(""); setUpdateError(""); }}
-                              className="mt-2 text-red-400"
+                              className="mt-2 text-danger"
                             >
                               Perbarui App Password
                             </Button>
@@ -397,9 +392,9 @@ function ProfileForm({ user }: { user: Session["user"] }) {
                           setEmailToDelete(email.id);
                           setIsDeleteOpen(true);
                         }}
-                        className="shrink-0 hover:text-red-500"
+                        className="shrink-0 hover:text-danger"
                       >
-                        <FiTrash2 />
+                        <Icon name="trash" />
                       </IconButton>
                     </li>
                   ))}
@@ -407,7 +402,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
               )}
             </div>
 
-            <form onSubmit={handleAddEmail} className="flex flex-col gap-4 pt-4 border-t border-white/5">
+            <form onSubmit={handleAddEmail} className="flex flex-col gap-4 pt-4 border-t border-line">
               <FormField
                 compact
                 isRequired
@@ -448,14 +443,14 @@ function ProfileForm({ user }: { user: Session["user"] }) {
                   className="w-24 shrink-0"
                 />
               </div>
-              {emailError && <p className="text-red-500 text-xs font-medium">{emailError}</p>}
+              {emailError && <p className="text-danger text-xs font-medium">{emailError}</p>}
               <Button
                 type="submit"
                 variant="primary"
                 size="lg"
                 fullWidth
                 loading={emailLoading}
-                leftIcon={<FiPlus />}
+                leftIcon={<Icon name="plus" />}
               >
                 {emailLoading ? "Menambahkan..." : "Tambah Email"}
               </Button>
@@ -472,8 +467,11 @@ function ProfileForm({ user }: { user: Session["user"] }) {
 
         {/* Card Preferensi Tampilan */}
         <Card>
-          <h2 className="text-xl font-bold text-white mb-2">Preferensi Tampilan</h2>
-          <p className="text-xs text-neutral-400 mb-6">Pilih kategori tab OTP yang ingin diaktifkan di Dashboard. Pengaturan ini akan tersimpan khusus untuk akun ini.</p>
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <h2 className="text-xl font-bold text-ink">Preferensi Tampilan</h2>
+            <ThemeToggle variant="switch" label="Mode gelap" labels={{ light: "Terang", dark: "Gelap", system: "Sistem" }} />
+          </div>
+          <p className="text-xs text-muted mb-6">Pilih kategori tab OTP yang ingin diaktifkan di Dashboard. Pengaturan ini akan tersimpan khusus untuk akun ini.</p>
           
           <div role="group" aria-label="Kategori di dashboard" className="flex flex-wrap gap-4 mt-2">
             {ALL_CATEGORIES.map(cat => (
@@ -486,12 +484,12 @@ function ProfileForm({ user }: { user: Session["user"] }) {
             ))}
           </div>
           
-          <div className="mt-6 pt-6 border-t border-white/10 flex justify-end">
+          <div className="mt-6 pt-6 border-t border-line flex justify-end">
              <Button
                 onClick={handleUpdatePreferences}
                 loading={prefLoading}
                 variant="primary"
-                leftIcon={<FiSave />}
+                leftIcon={<Icon name="save" />}
               >
                 {prefLoading ? "Menyimpan..." : "Simpan Preferensi"}
              </Button>
@@ -500,24 +498,24 @@ function ProfileForm({ user }: { user: Session["user"] }) {
 
         {/* Keamanan 2FA */}
         <Card className="md:col-span-2">
-          <h2 className="text-xl font-bold text-white mb-2">Keamanan (2FA)</h2>
-          <p className="text-xs text-neutral-400 mb-6">Tambahkan lapisan keamanan ganda dengan aplikasi Google Authenticator atau Apple Passwords.</p>
+          <h2 className="text-xl font-bold text-ink mb-2">Keamanan (2FA)</h2>
+          <p className="text-xs text-muted mb-6">Tambahkan lapisan keamanan ganda dengan aplikasi Google Authenticator atau Apple Passwords.</p>
           
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 p-6 border border-white/10 rounded-xl bg-[#050505]">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6 p-6 border border-line rounded-xl bg-canvas">
             <div className="flex items-start gap-4">
-              <div className={`p-3 rounded-xl ${is2FAEnabled ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'}`}>
-                {is2FAEnabled ? <FiCheckCircle className="text-2xl" /> : <FiShield className="text-2xl" />}
+              <div className={`p-3 rounded-xl ${is2FAEnabled ? 'bg-success/10 text-success' : 'bg-accent-soft text-accent'}`}>
+                {is2FAEnabled ? <Icon name="success" size={28} /> : <Icon name="shield" size={28} />}
               </div>
               <div>
-                <h3 className="text-white font-medium mb-1">
+                <h3 className="text-ink font-medium mb-1">
                   {is2FAEnabled ? "2FA Aktif" : "2FA Belum Aktif"}
                 </h3>
-                <p className="text-sm text-neutral-400 max-w-md">
+                <p className="text-sm text-muted max-w-md">
                   {is2FAEnabled 
                     ? "Akun Anda saat ini terlindungi dengan Autentikasi Dua Faktor. Setiap kali masuk, Anda perlu memasukkan kode."
                     : "Aktifkan 2FA untuk melindungi akun Anda dari akses tidak sah meskipun password Anda bocor."}
                 </p>
-                {setupError && <p className="text-red-500 text-xs mt-2">{setupError}</p>}
+                {setupError && <p className="text-danger text-xs mt-2">{setupError}</p>}
               </div>
             </div>
 
@@ -541,7 +539,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
             )}
           </div>
         </Card>
-      </motion.div>
+      </div>
 
       {/* Delete Confirmation Modal */}
       <ConfirmDialog
@@ -571,7 +569,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
         }
       >
         <div className="flex flex-col gap-3">
-          <p className="text-neutral-300 text-sm">
+          <p className="text-ink text-sm">
             Masukkan sandi aplikasi baru untuk <span className="font-mono">{emailToUpdate?.email}</span>. Sandi dicek dengan login IMAP sebelum disimpan, lalu inbox dicek lagi dalam satu menit.
           </p>
           {emailToUpdate && (
@@ -586,7 +584,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
               onChange={setUpdatedPassword}
             />
           )}
-          {updateError && <p className="text-red-500 text-xs font-medium">{updateError}</p>}
+          {updateError && <p className="text-danger text-xs font-medium">{updateError}</p>}
         </div>
       </Modal>
 
@@ -606,7 +604,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
         }
       >
         <div className="flex flex-col items-center">
-          <p className="text-neutral-300 text-sm text-center mb-4">
+          <p className="text-ink text-sm text-center mb-4">
             1. Buka aplikasi Google Authenticator atau Apple Passwords.<br/>
             2. Scan QR Code di bawah ini.
           </p>
@@ -617,7 +615,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
             </div>
           )}
 
-          <p className="text-neutral-300 text-sm text-center mb-4">
+          <p className="text-ink text-sm text-center mb-4">
             3. Masukkan 6-digit PIN yang muncul di aplikasi Anda untuk memverifikasi.
           </p>
 
@@ -640,7 +638,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
             />
           )}
 
-          {setupError && <p className="text-red-500 text-xs mt-2">{setupError}</p>}
+          {setupError && <p className="text-danger text-xs mt-2">{setupError}</p>}
         </div>
       </Modal>
     </div>

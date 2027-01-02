@@ -58,9 +58,9 @@ test("login through the form lands on the dashboard with OTPs", async () => {
 
 test("copying a code is recorded in the access history", async () => {
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-    const card = page.locator("div.group", { hasText: "1234" }).first();
-    await card.hover();
-    await card.getByRole("button", { name: "Salin Kode" }).click();
+    // 1234 is the newest code, so it is the one in the main card.
+    await page.getByRole("button", { name: "Salin Kode", exact: true }).click();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "1234");
     let entries = [];
     for (let i = 0; i < 20 && entries.length === 0; i++) {
         entries = (await db.collection("householdotp_audit").where("user_id", "==", userId).get()).docs.map(d => d.data());
