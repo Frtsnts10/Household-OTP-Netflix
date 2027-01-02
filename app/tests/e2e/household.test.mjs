@@ -37,6 +37,8 @@ test("a member joins and sees only the shared categories of the owner's OTPs", a
     assert.equal(household.ownerUsername, "owner");
     assert.deepEqual(household.categories, ["Household"]);
     assert.equal(codes((await call("/api/otps", { as: member })).json.data), "1111");
+    assert.equal((await call("/api/otps", { as: member })).json.data[0].receiver_email, "h***@x.com", "members get a masked address");
+    assert.equal((await call("/api/otps", { as: owner })).json.data[0].receiver_email, "home@x.com");
     assert.equal(codes((await call("/api/otps?category=Login", { as: member })).json.data), "");
     const ownerView = (await call("/api/household", { as: owner })).json;
     assert.equal(ownerView.role, "owner");

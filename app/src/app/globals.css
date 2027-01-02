@@ -1,25 +1,75 @@
 @import "tailwindcss";
-/* HeroUI 3 styles; must come after tailwindcss. Dark theme follows <html class="dark">. */
-@import "@heroui/styles";
-/* Same as darkMode: "class" in the old tailwind.config.ts. */
-@custom-variant dark (&:is(.dark *));
+/* Velune UI in a layer, so Tailwind utilities on its components (w-full, self-end...) still win. */
+@import "velune-ui/styles.css" layer(components);
 
-/* HeroUI's accent (selected checkboxes, focus rings) in the app's red (red-600). */
-.dark,
-[data-theme="dark"] {
-  --accent: oklch(0.577 0.245 27.325);
-  --accent-foreground: oklch(0.985 0 0);
+/* Palette from DESIGN.md: light by default, dark when the user switches (<html data-theme>). */
+:root {
+  --velune-bg: #f8fafc;
+  --velune-text: #0f172a;
+  --velune-muted: #64748b;
+  --velune-accent: #0b3c2d;
+  --velune-accent-2: #0b3c2d;
+  --velune-on-accent: #fff;
+  --velune-glass: #fff;
+  --velune-pop: #fff;
+  --velune-rim: #e2e8f0;
+  --velune-danger: #b91c1c;
+  --velune-on-danger: #fff;
+  --velune-success: #047857;
+  --velune-warning: #b45309;
+  --accent-soft: #d5f7f2;
+  /* The glass shard on Velune's icons. */
+  --velune-shard-from: #20d4bf;
+  --velune-shard-to: #20d4bf;
+  /* Opaque surfaces, so no backdrop blur: it is slow on old phones. */
+  --velune-blur: none;
+  --velune-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+  --velune-round: 0.7;
+  --velune-pill: 12px;
+  --velune-font: var(--font-jakarta), system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+  --velune-bg: #0b0f14;
+  --velune-text: #f8fafc;
+  --velune-muted: #94a3b8;
+  --velune-accent: #20d4bf;
+  --velune-accent-2: #20d4bf;
+  --velune-on-accent: #0b0f14;
+  --velune-glass: #121821;
+  --velune-pop: #121821;
+  --velune-rim: #1e293b;
+  --velune-danger: #f87171;
+  --velune-on-danger: #0b0f14;
+  --velune-success: #34d399;
+  --velune-warning: #fbbf24;
+  --accent-soft: #0f2e2a;
 }
 
-/* Tailwind 3 defaults that Tailwind 4 changed, kept so the UI looks the same:
-   borders without a color were gray-200, and buttons had a pointer cursor. */
+/* The same palette as Tailwind colors: bg-canvas, text-muted, border-line... */
+@theme inline {
+  --color-canvas: var(--velune-bg);
+  --color-surface: var(--velune-glass);
+  --color-ink: var(--velune-text);
+  --color-muted: var(--velune-muted);
+  --color-line: var(--velune-rim);
+  --color-accent: var(--velune-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--velune-on-accent);
+  --color-success: var(--velune-success);
+  --color-warning: var(--velune-warning);
+  --color-danger: var(--velune-danger);
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+/* Borders without a color use the palette; buttons get a pointer cursor. */
 @layer base {
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+    border-color: var(--velune-rim);
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -28,7 +78,13 @@
 }
 
 body {
-  @apply bg-background text-foreground;
+  background: var(--velune-bg);
+  color: var(--velune-text);
+}
+
+/* Velune hardcodes the system monospace font here. */
+.vl-badge.vl-mono {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
 }
 
 /* Sembunyikan scrollbar di semua sisi untuk semua elemen */

@@ -2,15 +2,13 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FiLock, FiUser, FiMail, FiEye, FiEyeOff, FiHome } from "react-icons/fi";
-import { motion } from "framer-motion";
-import { Button } from "@heroui/react";
+import { Button, Card } from "velune-ui";
 import { FormField } from "@/components";
 import Link from "next/link";
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0a0a0a]" />}>
+    <Suspense fallback={<div className="min-h-screen" />}>
       <RegisterContent />
     </Suspense>
   );
@@ -26,12 +24,7 @@ function RegisterContent() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-  const [isConfirmVisible, setIsConfirmVisible] = useState(false);
   const router = useRouter();
-
-  const toggleVisibility = () => setIsVisible(!isVisible);
-  const toggleConfirmVisibility = () => setIsConfirmVisible(!isConfirmVisible);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,21 +76,17 @@ function RegisterContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4 py-12">
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md"
-      >
+    <div className="min-h-screen flex items-center justify-center p-4 py-12">
+      <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-linear-to-r from-red-500 to-red-700 mb-2">
+          <h1 className="text-2xl font-extrabold tracking-tight mb-2">
             Pendaftaran Akun
           </h1>
-          <p className="text-neutral-400">Buat akun untuk mengelola email Anda sendiri</p>
+          <p className="text-muted">Buat akun untuk mengelola email Anda sendiri</p>
         </div>
 
-        <div className="bg-neutral-900/60 border border-white/10 backdrop-blur-xl shadow-lg rounded-2xl">
-          <div className="p-8">
+        <Card size="lg">
+          <div>
             <form onSubmit={handleRegister} className="flex flex-col gap-6">
               
               <FormField
@@ -106,7 +95,6 @@ function RegisterContent() {
                 label="Nama Lengkap"
                 placeholder="Masukkan nama lengkap Anda"
                 autoComplete="name"
-                icon={<FiUser className="shrink-0" />}
                 value={name}
                 onChange={setName}
               />
@@ -117,7 +105,6 @@ function RegisterContent() {
                 label="Email"
                 placeholder="Masukkan alamat email Anda"
                 autoComplete="email"
-                icon={<FiMail className="shrink-0" />}
                 value={email}
                 onChange={setEmail}
               />
@@ -127,31 +114,26 @@ function RegisterContent() {
                 label="Username Baru"
                 placeholder="Buat username tanpa spasi"
                 autoComplete="username"
-                icon={<FiUser className="shrink-0" />}
                 value={username}
                 onChange={setUsername}
               />
               
               <FormField
                 isRequired
-                type={isVisible ? "text" : "password"}
+                type="password"
                 label="Password Baru"
                 placeholder="Buat password (min. 6 karakter)"
                 autoComplete="new-password"
-                icon={<FiLock className="shrink-0" />}
-                suffix={<VisibilityToggle visible={isVisible} onToggle={toggleVisibility} />}
                 value={password}
                 onChange={setPassword}
               />
 
               <FormField
                 isRequired
-                type={isConfirmVisible ? "text" : "password"}
+                type="password"
                 label="Konfirmasi Password"
                 placeholder="Ulangi password Anda"
                 autoComplete="new-password"
-                icon={<FiLock className="shrink-0" />}
-                suffix={<VisibilityToggle visible={isConfirmVisible} onToggle={toggleConfirmVisibility} />}
                 value={confirmPassword}
                 onChange={setConfirmPassword}
               />
@@ -160,46 +142,35 @@ function RegisterContent() {
                 label="Kode Undangan Rumah Tangga (opsional)"
                 placeholder="Dari pemilik akun Netflix"
                 autoComplete="off"
-                icon={<FiHome className="shrink-0" />}
                 value={inviteCode}
                 onChange={setInviteCode}
-                inputClassName="font-mono uppercase"
+                className="[&_input]:font-mono [&_input]:uppercase"
               />
 
               {error && (
-                <p className="text-red-500 text-sm text-center font-medium">{error}</p>
+                <p className="text-danger text-sm text-center font-medium">{error}</p>
               )}
 
-              <Button 
-                type="submit" 
-                variant="danger"
-                isPending={isLoading}
-                className="w-full font-semibold shadow-lg shadow-red-500/20 mt-2 h-12 rounded-xl"
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                fullWidth
+                loading={isLoading}
+                className="mt-2"
               >
                 {isLoading ? "Memproses..." : "Daftar Akun"}
               </Button>
 
               <div className="text-center mt-4">
-                <Link href="/login" className="text-sm text-neutral-400 hover:text-white transition-colors">
-                  Sudah punya akun? <span className="text-red-500 hover:underline">Masuk di sini</span>
+                <Link href="/login" className="text-sm text-muted hover:text-ink transition-colors">
+                  Sudah punya akun? <span className="font-semibold text-accent hover:underline">Masuk di sini</span>
                 </Link>
               </div>
             </form>
           </div>
-        </div>
-      </motion.div>
+        </Card>
+      </div>
     </div>
-  );
-}
-
-function VisibilityToggle({ visible, onToggle }: { visible: boolean; onToggle: () => void }) {
-  return (
-    <button className="focus:outline-hidden" type="button" onClick={onToggle} aria-label="toggle password visibility">
-      {visible ? (
-        <FiEyeOff className="text-xl text-neutral-400 pointer-events-none" />
-      ) : (
-        <FiEye className="text-xl text-neutral-400 pointer-events-none" />
-      )}
-    </button>
   );
 }

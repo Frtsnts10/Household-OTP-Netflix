@@ -58,9 +58,9 @@ test("login through the form lands on the dashboard with OTPs", async () => {
 
 test("copying a code is recorded in the access history", async () => {
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-    const card = page.locator("div.group", { hasText: "1234" }).first();
-    await card.hover();
-    await card.getByRole("button", { name: "Salin Kode" }).click();
+    // 1234 is the newest code, so it is the one in the main card.
+    await page.getByRole("button", { name: "Salin Kode", exact: true }).click();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "1234");
     let entries = [];
     for (let i = 0; i < 20 && entries.length === 0; i++) {
         entries = (await db.collection("householdotp_audit").where("user_id", "==", userId).get()).docs.map(d => d.data());
@@ -134,6 +134,34 @@ test("profile shows the username and bound email", async () => {
     assert.equal(await page.inputValue('input[value="uiuser"]'), "uiuser");
 });
 
+test("splash while the session is checked, skeletons while settings load", async () => {
+    const context = await browser.newContext({ storageState: await page.context().storageState() });
+    const tab = await context.newPage();
+    // Holds matching requests until the returned function is called.
+    const hold = async glob => {
+        let release;
+        const released = new Promise(r => { release = r; });
+        await tab.route(glob, async route => { await released; await route.continue(); });
+        return release;
+    };
+    const skeletons = tab.getByTestId("card-skeleton");
+    const releaseSession = await hold("**/api/auth/session");
+    const releaseHousehold = await hold("**/api/household");
+    await tab.route("**/api/users/telegram", route => route.fulfill({ status: 500, body: "{}" }));
+    await tab.goto(BASE + "/profile");
+    await tab.getByText("Household OTP", { exact: true }).waitFor();
+    assert.equal(await tab.getByText("Pengaturan").count(), 0);
+    releaseSession();
+    await tab.getByRole("heading", { name: "Pengaturan" }).waitFor();
+    await skeletons.first().waitFor();
+    releaseHousehold();
+    await tab.getByText("Riwayat Akses OTP").waitFor();
+    // A card whose request fails disappears instead of loading forever.
+    await tab.waitForFunction(() => !document.querySelector('[data-testid="card-skeleton"]'));
+    assert.equal(await tab.getByText("Notifikasi Telegram").count(), 0);
+    await context.close();
+});
+
 test("profile: owner sees the access history", async () => {
     await page.waitForSelector("text=Riwayat Akses OTP");
     await page.getByText("menyalin kode").first().waitFor();
@@ -184,10 +212,12 @@ test("profile: deleting an email asks for confirmation", async () => {
 
 test("2FA: enable through the modal, then log in with a code", async () => {
     await page.getByRole("button", { name: "Aktifkan 2FA" }).click();
-    await page.getByRole("dialog").waitFor();
+    // By name: the previous test's dialog may still be fading out.
+    const dialog = page.getByRole("dialog", { name: "Konfigurasi 2FA" });
+    await dialog.waitFor();
     const secret = (await db.collection("householdotp_users").doc(userId).get()).data().two_factor_secret;
     page.once("dialog", d => d.accept());
-    await page.getByRole("dialog").getByRole("textbox").fill(speakeasy.totp({ secret, encoding: "base32" }));
+    await dialog.getByRole("textbox").fill(speakeasy.totp({ secret, encoding: "base32" }));
     await page.waitForSelector("text=2FA Aktif");
     assert.equal((await db.collection("householdotp_users").doc(userId).get()).data().two_factor_enabled, true);
 
