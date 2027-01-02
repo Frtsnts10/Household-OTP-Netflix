@@ -134,6 +134,34 @@ test("profile shows the username and bound email", async () => {
     assert.equal(await page.inputValue('input[value="uiuser"]'), "uiuser");
 });
 
+test("splash while the session is checked, skeletons while settings load", async () => {
+    const context = await browser.newContext({ storageState: await page.context().storageState() });
+    const tab = await context.newPage();
+    // Holds matching requests until the returned function is called.
+    const hold = async glob => {
+        let release;
+        const released = new Promise(r => { release = r; });
+        await tab.route(glob, async route => { await released; await route.continue(); });
+        return release;
+    };
+    const skeletons = tab.getByTestId("card-skeleton");
+    const releaseSession = await hold("**/api/auth/session");
+    const releaseHousehold = await hold("**/api/household");
+    await tab.route("**/api/users/telegram", route => route.fulfill({ status: 500, body: "{}" }));
+    await tab.goto(BASE + "/profile");
+    await tab.getByText("Household OTP", { exact: true }).waitFor();
+    assert.equal(await tab.getByText("Pengaturan").count(), 0);
+    releaseSession();
+    await tab.getByRole("heading", { name: "Pengaturan" }).waitFor();
+    await skeletons.first().waitFor();
+    releaseHousehold();
+    await tab.getByText("Riwayat Akses OTP").waitFor();
+    // A card whose request fails disappears instead of loading forever.
+    await tab.waitForFunction(() => !document.querySelector('[data-testid="card-skeleton"]'));
+    assert.equal(await tab.getByText("Notifikasi Telegram").count(), 0);
+    await context.close();
+});
+
 test("profile: owner sees the access history", async () => {
     await page.waitForSelector("text=Riwayat Akses OTP");
     await page.getByText("menyalin kode").first().waitFor();

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Alert, Badge, Button, Card, EmptyState, Icon, IconLinkButton, LinkButton, Skeleton } from "velune-ui";
-import { needsAttention, OtpHero, OtpRow, type OtpData } from "@/components";
+import { needsAttention, OtpHero, OtpRow, Splash, type OtpData } from "@/components";
 import type { EmailHealth } from "@/lib/emailHealth";
 
 type EmailSummary = EmailHealth & { id: string; email: string };
@@ -28,7 +28,7 @@ export default function Home() {
   // Tab whose OTPs are currently shown; differs from the active tab while loading.
   const [loadedTab, setLoadedTab] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
 
   const userId = session?.user?.id;
   const userPreferences = session?.user?.preferences;
@@ -185,6 +185,9 @@ export default function Home() {
       {syncing ? "Memeriksa inbox..." : syncCooldown > 0 ? `Cek lagi dalam ${syncCooldown} dtk` : "Cek Sekarang"}
     </Button>
   );
+
+  // The first check only: a later session refresh keeps the dashboard on screen.
+  if (sessionStatus === "loading" && !session) return <Splash />;
 
   return (
     <main className="mx-auto max-w-3xl min-h-screen px-4 sm:px-6 py-6 md:py-10 flex flex-col gap-4 md:gap-5">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, Card, Checkbox, Icon } from "velune-ui";
+import { CardSkeleton } from "./Loading";
 import { FormField } from "./FormField";
 
 const CATEGORIES = ["Household", "Login", "Verifikasi", "Ubah Email", "Reset Password"];
@@ -11,6 +12,7 @@ type Settings = { configured: boolean; chatId: string; categories: string[] };
 // Telegram notifications for new OTPs, sent with the user's own bot.
 export function TelegramCard() {
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
   const [botToken, setBotToken] = useState("");
   const [chatId, setChatId] = useState("");
@@ -23,16 +25,17 @@ export function TelegramCard() {
     let cancelled = false;
     (async () => {
       const res = await fetch("/api/users/telegram");
-      if (!res.ok || cancelled) return;
+      if (!res.ok) throw new Error();
       const data: Settings = await res.json();
+      if (cancelled) return;
       setSettings(data);
       setChatId(data.chatId);
       setCategories(data.categories);
-    })().catch(() => {});
+    })().catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
   }, [version]);
 
-  if (!settings) return null;
+  if (!settings) return failed ? null : <CardSkeleton />;
 
   const save = async () => {
     setBusy(true);

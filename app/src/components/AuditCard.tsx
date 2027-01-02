@@ -4,23 +4,27 @@ import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { Card, Icon } from "velune-ui";
+import { CardSkeleton } from "./Loading";
 
 type Entry = { at: string; username: string | null; isOwner: boolean; action: "copy" | "open_link"; category: string; receiverEmail: string };
 
 // Owner's view of who copied OTPs or opened verification links from their inboxes.
 export function AuditCard() {
   const [entries, setEntries] = useState<Entry[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const res = await fetch("/api/household/audit");
-      if (res.ok && !cancelled) setEntries((await res.json()).data);
-    })().catch(() => {});
+      if (!res.ok) throw new Error();
+      const { data } = await res.json();
+      if (!cancelled) setEntries(data);
+    })().catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
   }, []);
 
-  if (!entries) return null;
+  if (!entries) return failed ? null : <CardSkeleton />;
   return (
     <Card>
       <h2 className="text-xl font-bold text-ink mb-2 flex items-center gap-2"><span className="text-accent"><Icon name="activity" /></span> Riwayat Akses OTP</h2>

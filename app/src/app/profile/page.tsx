@@ -5,8 +5,8 @@ import type { Session } from "next-auth";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
-import { Button, Card, Checkbox, ConfirmDialog, Icon, IconButton, LinkButton, Modal, ThemeToggle } from "velune-ui";
-import { AuditCard, EmailStatus, FormField, HouseholdCard, TelegramCard, type HouseholdInfo } from "@/components";
+import { Button, Card, Checkbox, ConfirmDialog, Icon, IconButton, LinkButton, Modal, Skeleton, ThemeToggle } from "velune-ui";
+import { AuditCard, CardSkeleton, EmailStatus, FormField, HouseholdCard, Splash, TelegramCard, type HouseholdInfo } from "@/components";
 import type { EmailHealth } from "@/lib/emailHealth";
 
 const ALL_CATEGORIES = ["Semua", "Household", "Login", "Verifikasi", "Ubah Email", "Reset Password"];
@@ -21,7 +21,7 @@ type EmailAccount = EmailHealth & {
 export default function ProfilePage() {
   const { data: session } = useSession();
   // The form starts from the session's values, so it renders only once the session exists.
-  if (!session?.user) return <div className="min-h-screen" />;
+  if (!session?.user) return <Splash />;
   return <ProfileForm key={session.user.id} user={session.user} />;
 }
 
@@ -37,7 +37,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
   const [preferences, setPreferences] = useState<string[]>(user.preferences?.length ? user.preferences : ALL_CATEGORIES);
 
   // Email state
-  const [emails, setEmails] = useState<EmailAccount[]>([]);
+  const [emails, setEmails] = useState<EmailAccount[] | null>(null);
   // Bumped to reload the email list.
   const [emailsVersion, setEmailsVersion] = useState(0);
   const [newEmail, setNewEmail] = useState("");
@@ -79,6 +79,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
       } catch {
         console.error("Failed to fetch emails");
       }
+      if (!cancelled) setEmails(current => current ?? []);
     })();
     return () => { cancelled = true; };
   }, [emailsVersion]);
@@ -87,6 +88,8 @@ function ProfileForm({ user }: { user: Session["user"] }) {
 
   // Household role decides whether the IMAP card is shown (members have no inboxes).
   const [household, setHousehold] = useState<HouseholdInfo | null>(null);
+  // First load only; if it fails the cards that need it stay hidden.
+  const [householdLoading, setHouseholdLoading] = useState(true);
   const [householdVersion, setHouseholdVersion] = useState(0);
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +100,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
       } catch {
         console.error("Failed to fetch household");
       }
+      if (!cancelled) setHouseholdLoading(false);
     })();
     return () => { cancelled = true; };
   }, [householdVersion]);
@@ -348,7 +352,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
           </Card>
 
           {/* Card Email (IMAP) */}
-          {isMember ? (
+          {householdLoading ? <CardSkeleton /> : isMember ? (
             <Card>
               <h2 className="text-xl font-bold text-ink mb-2">Akun Email (IMAP)</h2>
               <p className="text-sm text-muted">Sebagai anggota rumah tangga, OTP diambil dari email pemilik akun. Anda tidak perlu menambah email sendiri.</p>
@@ -359,7 +363,7 @@ function ProfileForm({ user }: { user: Session["user"] }) {
             <p className="text-xs text-muted mb-6">Tambahkan email yang akan dipantau secara otomatis untuk menangkap OTP Netflix.</p>
             
             <div className="mb-6">
-              {emails.length === 0 ? (
+              {!emails ? <Skeleton height={72} /> : emails.length === 0 ? (
                 <p className="text-xs text-muted italic text-center py-4">Belum ada email yang didaftarkan.</p>
               ) : (
                 <ul className="space-y-3">
@@ -458,6 +462,8 @@ function ProfileForm({ user }: { user: Session["user"] }) {
           </Card>
           )}
         </div>
+
+        {householdLoading && [1, 2, 3].map(i => <CardSkeleton key={i} />)}
 
         {household && <HouseholdCard key={household.categories.join()} household={household} onChange={reloadHousehold} />}
 
